@@ -1093,10 +1093,26 @@ function fillGroupSelect(selected='') {
 }
 
 window.openAddProduct = () => {
+  window._importProductCallback = false;
+  window._sellProductCallback = false;
   document.getElementById('modal-product-title').textContent = 'Thêm sản phẩm mới';
   ['p-name','p-import','p-price','p-stock','p-warranty','p-key'].forEach(id=>document.getElementById(id).value='');
-  fillGroupSelect('');
+  document.getElementById('p-history').innerHTML = '';
+  fillGroupSelect(currentPage === 'catalog' ? catalogSelectedGroup : '');
   document.getElementById('modal-product').classList.add('open');
+  setTimeout(()=>document.getElementById('p-name')?.focus(), 50);
+};
+
+window.openAddProductFromSell = () => {
+  window._importProductCallback = false;
+  window._sellProductCallback = true;
+  document.getElementById('modal-product-title').textContent = 'Thêm sản phẩm mới';
+  ['p-name','p-import','p-price','p-stock','p-warranty','p-key'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('p-stock').value = '1';
+  document.getElementById('p-history').innerHTML = '';
+  fillGroupSelect(document.getElementById('sell-group')?.value || '');
+  document.getElementById('modal-product').classList.add('open');
+  setTimeout(()=>document.getElementById('p-name')?.focus(), 50);
 };
 
 window.editProduct = (key) => {
@@ -1192,6 +1208,15 @@ window.saveProduct = async () => {
     else importCart.push({key, name:data.name, importPrice:data.importPrice||0, qty:1});
     renderImportCart();
     toast(data.name+' đã thêm vào phiếu nhập','success');
+  } else if (window._sellProductCallback) {
+    window._sellProductCallback = false;
+    addToCart(key);
+    const searchEl = document.getElementById('sell-search');
+    if (searchEl) searchProducts(searchEl.value);
+    toast(data.name+' đã thêm vào đơn hàng','success');
+  } else if (currentPage === 'catalog') {
+    renderGroupSidebar();
+    filterCatalog();
   } else {
     filterInventory();
   }
@@ -1212,14 +1237,15 @@ function renderSell(content) {
   content.innerHTML = `
   <div class="sale-layout">
     <div class="sale-left">
-      <div style="display:flex;gap:8px">
-        <div class="search-box" style="flex:1">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="search-box" style="flex:1;min-width:200px">
           <input type="search" id="sell-search" placeholder="🔍 Tìm tên sản phẩm, mã hàng..." style="width:100%" oninput="searchProducts(this.value)">
         </div>
-        <select id="sell-group" onchange="searchProducts(document.getElementById('sell-search').value)" style="width:160px">
+        <select id="sell-group" onchange="searchProducts(document.getElementById('sell-search').value)" style="width:150px">
           <option value="">Tất cả nhóm</option>
           ${[...new Set(Object.values(allProducts).map(p=>p.group||p.category||'').filter(Boolean))].sort().map(g=>`<option>${g}</option>`).join('')}
         </select>
+        <button class="btn btn-primary" onclick="openAddProductFromSell()" style="white-space:nowrap">+ Thêm sản phẩm mới</button>
       </div>
       <div class="product-search-results" id="sell-results">
         <div class="empty-state"><div class="icon">🔍</div>Gõ tên sản phẩm để tìm kiếm</div>
@@ -2752,6 +2778,9 @@ let catalogView = 'list';
 let catalogPage = 1; const catalogPerPage = 48;
 let catalogSelectedGroup = '';
 let allGroups = {};
+let catSortField = 'name';
+let catSortDir = 1; // 1 = tăng dần (↑ / A->Z), -1 = giảm dần (↓ / nhiều nhất)
+let selectedCatalogKeys = new Set();
 
 const DEFAULT_GROUPS = ['CPU','RAM','Mainboard','VGA','SSD','HDD','Nguồn','Case','Màn hình','Bàn Phím','Chuột','Tai Nghe','LAPTOP','Phụ Kiện','Hàng mới nhập'];
 
@@ -2775,24 +2804,31 @@ function getGroupList() {
 
 function renderCatalog(content, actions) {
   catalogPage = 1;
+  selectedCatalogKeys.clear();
   actions.innerHTML = `
     <div class="flex-gap">
-      <div class="search-box"><input type="search" id="cat-search" placeholder="Tìm tên sản phẩm..." style="width:220px" oninput="filterCatalog()"></div>
-      <select id="cat-stock" onchange="filterCatalog()" style="width:130px">
+      <div class="search-box"><input type="search" id="cat-search" placeholder="Tìm tên sản phẩm..." style="width:210px" oninput="filterCatalog()"></div>
+      <select id="cat-stock" onchange="filterCatalog()" style="width:125px">
         <option value="">Tất cả</option>
         <option value="in">Còn hàng</option>
         <option value="out">Hết hàng</option>
       </select>
-      <select id="cat-sort" onchange="filterCatalog()" style="width:150px">
-        <option value="name">Tên A→Z</option>
-        <option value="price_asc">Giá thấp→cao</option>
-        <option value="price_desc">Giá cao→thấp</option>
-        <option value="stock_desc">Tồn kho nhiều nhất</option>
+      <select id="cat-sort" onchange="onCatalogSortSelect(this.value)" style="width:175px">
+        <option value="name_1">Tên A→Z</option>
+        <option value="importPrice_-1">Giá nhập nhiều nhất</option>
+        <option value="importPrice_1">Giá nhập ít nhất</option>
+        <option value="price_-1">Giá bán nhiều nhất</option>
+        <option value="price_1">Giá bán ít nhất</option>
+        <option value="stock_-1">Tồn kho nhiều nhất</option>
+        <option value="stock_1">Tồn kho ít nhất</option>
+        <option value="stockVal_-1">Giá trị kho nhiều nhất</option>
+        <option value="stockVal_1">Giá trị kho ít nhất</option>
       </select>
       <div class="catalog-view-mode">
         <button class="view-btn" id="vbtn-grid" onclick="setCatalogView('grid')" title="Dạng lưới">⊞</button>
         <button class="view-btn active" id="vbtn-list" onclick="setCatalogView('list')" title="Dạng danh sách">☰</button>
       </div>
+      <button class="btn btn-primary" onclick="openAddProduct()">+ Thêm sản phẩm mới</button>
     </div>`;
 
   content.innerHTML = `
@@ -2925,11 +2961,86 @@ window.setCatalogView = (v) => {
   filterCatalog();
 };
 
+window.onCatalogSortSelect = (val) => {
+  const [field, dir] = val.split('_');
+  catSortField = field || 'name';
+  catSortDir = parseInt(dir) || 1;
+  catalogPage = 1;
+  filterCatalog();
+};
+
+window.catSortBy = (col) => {
+  if (catSortField === col) {
+    catSortDir *= -1;
+  } else {
+    catSortField = col;
+    catSortDir = col === 'name' ? 1 : -1;
+  }
+  const sel = document.getElementById('cat-sort');
+  if (sel) sel.value = `${catSortField}_${catSortDir}`;
+  catalogPage = 1;
+  filterCatalog();
+};
+
+window.toggleCatalogSelect = (key, checked) => {
+  if (checked) selectedCatalogKeys.add(key);
+  else selectedCatalogKeys.delete(key);
+  updateCatalogBulkBar();
+};
+
+window.toggleSelectAllCatalog = (checked) => {
+  document.querySelectorAll('.cat-row-cb').forEach(cb => {
+    cb.checked = checked;
+    if (checked) selectedCatalogKeys.add(cb.value);
+    else selectedCatalogKeys.delete(cb.value);
+  });
+  updateCatalogBulkBar();
+};
+
+window.clearCatalogSelection = () => {
+  selectedCatalogKeys.clear();
+  const allCb = document.getElementById('cat-select-all');
+  if (allCb) allCb.checked = false;
+  document.querySelectorAll('.cat-row-cb').forEach(cb => cb.checked = false);
+  updateCatalogBulkBar();
+};
+
+window.updateCatalogBulkBar = () => {
+  const bar = document.getElementById('cat-bulk-bar');
+  const cntEl = document.getElementById('cat-selected-count');
+  if (!bar || !cntEl) return;
+  if (selectedCatalogKeys.size > 0) {
+    cntEl.textContent = selectedCatalogKeys.size;
+    bar.style.display = 'flex';
+  } else {
+    bar.style.display = 'none';
+  }
+};
+
+window.applyCatalogBulkGroup = async () => {
+  const targetGroup = document.getElementById('cat-bulk-group-select')?.value;
+  if (!targetGroup) { toast('Vui lòng chọn nhóm cần chuyển tới', 'error'); return; }
+  if (selectedCatalogKeys.size === 0) return;
+
+  const updates = {};
+  selectedCatalogKeys.forEach(k => {
+    if (allProducts[k]) {
+      updates['products/' + k + '/group'] = targetGroup;
+      allProducts[k].group = targetGroup;
+    }
+  });
+  await update(ref(db), updates);
+  const count = selectedCatalogKeys.size;
+  selectedCatalogKeys.clear();
+  toast(`Đã chuyển ${count} sản phẩm sang nhóm "${targetGroup}"`, 'success');
+  renderGroupSidebar();
+  filterCatalog();
+};
+
 window.filterCatalog = () => {
   const q = (document.getElementById('cat-search')?.value||'').toLowerCase();
   const grp = catalogSelectedGroup;
   const sf = document.getElementById('cat-stock')?.value||'';
-  const sort = document.getElementById('cat-sort')?.value||'name';
 
   let prods = Object.entries(allProducts).filter(([k,p]) => {
     if (!p.name) return false;
@@ -2940,15 +3051,39 @@ window.filterCatalog = () => {
     return true;
   });
 
-  if (sort==='name') prods.sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'','vi'));
-  else if (sort==='price_asc') prods.sort((a,b)=>(a[1].price||0)-(b[1].price||0));
-  else if (sort==='price_desc') prods.sort((a,b)=>(b[1].price||0)-(a[1].price||0));
-  else if (sort==='stock_desc') prods.sort((a,b)=>(b[1].stock||0)-(a[1].stock||0));
+  prods.sort((a,b) => {
+    const pa = a[1], pb = b[1];
+    if (catSortField === 'name') return catSortDir * (pa.name||'').localeCompare(pb.name||'','vi');
+    if (catSortField === 'importPrice') return catSortDir * ((pa.importPrice||0) - (pb.importPrice||0));
+    if (catSortField === 'price') return catSortDir * ((pa.price||0) - (pb.price||0));
+    if (catSortField === 'stock') return catSortDir * ((pa.stock||0) - (pb.stock||0));
+    if (catSortField === 'stockVal') {
+      const va = (pa.avgPrice||pa.importPrice||0) * (pa.stock||0);
+      const vb = (pb.avgPrice||pb.importPrice||0) * (pb.stock||0);
+      return catSortDir * (va - vb);
+    }
+    return 0;
+  });
 
   const total = prods.length;
   const pages = Math.ceil(total/catalogPerPage)||1;
   const slice = prods.slice((catalogPage-1)*catalogPerPage, catalogPage*catalogPerPage);
   const wrap = document.getElementById('cat-wrap'); if(!wrap) return;
+
+  const groupOptions = getGroupList()
+    .map(([,g]) => `<option value="${g.name.replace(/"/g,'&quot;')}">${g.name}</option>`)
+    .join('');
+
+  const bulkBarHtml = `
+    <div id="cat-bulk-bar" style="display:${selectedCatalogKeys.size>0?'flex':'none'};align-items:center;gap:10px;background:var(--blue-light);border:1.5px solid var(--blue);padding:10px 14px;border-radius:var(--radius);margin-bottom:12px;flex-wrap:wrap">
+      <span style="font-size:13px;color:var(--blue-dark)">Đã chọn <b id="cat-selected-count">${selectedCatalogKeys.size}</b> sản phẩm</span>
+      <select id="cat-bulk-group-select" style="min-width:180px;padding:6px 10px;font-size:13px">
+        <option value="">-- Chọn nhóm chuyển tới --</option>
+        ${groupOptions}
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="applyCatalogBulkGroup()">📁 Chuyển sang nhóm này</button>
+      <button class="btn btn-outline btn-sm" onclick="clearCatalogSelection()">Bỏ chọn</button>
+    </div>`;
 
   const paginationHtml = pages > 1 ? `
     <div class="pagination" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-top:14px">
@@ -2963,7 +3098,7 @@ window.filterCatalog = () => {
     </div>` : '';
 
   const statsHtml = `
-    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
+    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
       <span style="font-size:13px;color:var(--text-3)">Hiển thị <b style="color:var(--text)">${fmtN(slice.length)}</b> / ${fmtN(total)} sản phẩm</span>
       ${grp ? `<span class="badge badge-blue">${grp}</span>` : ''}
       ${sf==='in' ? `<span class="badge badge-green">Còn hàng</span>` : ''}
@@ -2971,17 +3106,25 @@ window.filterCatalog = () => {
       ${q ? `<span class="badge badge-orange">Tìm: "${q}"</span>` : ''}
     </div>`;
 
+  const arrow = (col) => catSortField===col ? (catSortDir===1?' ↑':' ↓') : '';
+  const thStyle = 'cursor:pointer;user-select:none;white-space:nowrap';
+  const allCheckedOnPage = slice.length > 0 && slice.every(([k]) => selectedCatalogKeys.has(k));
+
   if (catalogView === 'grid') {
-    wrap.innerHTML = statsHtml + `
+    wrap.innerHTML = bulkBarHtml + statsHtml + `
     <div class="catalog-grid">
       ${slice.map(([k,p])=>{
         const stock = p.stock||0;
         const stockClass = stock===0?'badge-red':stock<=3?'badge-orange':'badge-green';
         const stockLabel = stock===0?'Hết hàng':stock<=3?'Còn '+stock:'SL: '+stock;
         const icon = getIcon(p.group||p.category||'');
+        const isChecked = selectedCatalogKeys.has(k);
         return `
         <div class="catalog-card" onclick="editProduct('${k}')">
           <div class="catalog-card-img">
+            <input type="checkbox" class="cat-row-cb" value="${k}" ${isChecked?'checked':''}
+              onclick="event.stopPropagation()" onchange="toggleCatalogSelect('${k}', this.checked)"
+              style="position:absolute;top:8px;left:8px;width:16px;height:16px;cursor:pointer">
             <span>${icon}</span>
             <span class="catalog-stock-badge badge ${stockClass}">${stockLabel}</span>
           </div>
@@ -2998,28 +3141,67 @@ window.filterCatalog = () => {
       }).join('')||'<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div>Không tìm thấy sản phẩm</div>'}
     </div>` + paginationHtml;
   } else {
-    wrap.innerHTML = statsHtml + `
-    <div class="table-wrap">
-      ${slice.map(([k,p])=>{
-        const stock = p.stock||0;
-        const stockClass = stock===0?'stock-zero':stock<=3?'stock-low':'text-success';
-        const icon = getIcon(p.group||p.category||'');
-        return `
-        <div class="catalog-list-row" onclick="editProduct('${k}')">
-          <div class="catalog-list-icon">${icon}</div>
-          <div class="catalog-list-info">
-            <div class="catalog-list-name">${p.name}</div>
-            <div class="catalog-list-meta">${p.group||p.category||'--'} · Nhập: ${fmt(p.importPrice||0)} · BH: ${p.warranty||'--'}</div>
-          </div>
-          <div class="catalog-list-price">${fmt(p.price)}</div>
-          <div class="catalog-list-stock ${stockClass}">${stock===0?'Hết':stock<=3?'⚠️ '+stock:stock}</div>
-          <div style="display:flex;gap:6px;flex-shrink:0">
-            <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();addToCartFromCatalog('${k}')">+ Đơn</button>
-          </div>
-        </div>`;
-      }).join('')||'<div class="empty-state">Không tìm thấy sản phẩm</div>'}
+    wrap.innerHTML = bulkBarHtml + statsHtml + `
+    <div class="table-wrap" style="overflow-x:auto">
+      <div class="table-header">
+        <span class="table-title">Danh sách sản phẩm</span>
+        <span class="text-muted" style="font-size:12px">${fmtN(total)} kết quả</span>
+      </div>
+      <table>
+        <thead><tr>
+          <th style="width:36px;text-align:center">
+            <input type="checkbox" id="cat-select-all" ${allCheckedOnPage?'checked':''} onchange="toggleSelectAllCatalog(this.checked)" style="width:15px;height:15px;cursor:pointer">
+          </th>
+          <th>#</th>
+          <th style="${thStyle}" onclick="catSortBy('name')">TÊN SẢN PHẨM${arrow('name')}</th>
+          <th>NHÓM</th>
+          <th style="text-align:right;${thStyle}" onclick="catSortBy('importPrice')">GIÁ NHẬP${arrow('importPrice')}</th>
+          <th style="text-align:right;${thStyle}" onclick="catSortBy('price')">GIÁ BÁN${arrow('price')}</th>
+          <th style="text-align:center;${thStyle}" onclick="catSortBy('stock')">TỒN KHO${arrow('stock')}</th>
+          <th style="text-align:right;${thStyle}" onclick="catSortBy('stockVal')">GIÁ TRỊ KHO${arrow('stockVal')}</th>
+          <th>BẢO HÀNH</th>
+          <th style="text-align:center">THAO TÁC</th>
+        </tr></thead>
+        <tbody>
+          ${slice.map(([k,p],i)=>{
+            const stock = p.stock||0;
+            const stockClass = stock===0?'stock-zero':stock<=3?'stock-low':'';
+            const stockVal = (p.avgPrice||p.importPrice||0) * stock;
+            const isChecked = selectedCatalogKeys.has(k);
+            return `
+            <tr onclick="editProduct('${k}')" style="cursor:pointer">
+              <td style="text-align:center" onclick="event.stopPropagation()">
+                <input type="checkbox" class="cat-row-cb" value="${k}" ${isChecked?'checked':''} onchange="toggleCatalogSelect('${k}', this.checked)" style="width:15px;height:15px;cursor:pointer">
+              </td>
+              <td class="text-muted">${(catalogPage-1)*catalogPerPage+i+1}</td>
+              <td style="font-weight:600;max-width:240px">${p.name}</td>
+              <td>${p.group||p.category||'<span class="text-muted">--</span>'}</td>
+              <td style="text-align:right">${fmt(p.importPrice)}</td>
+              <td style="text-align:right" class="price-tag">${fmt(p.price)}</td>
+              <td style="text-align:center"><span class="${stockClass}">${stock}</span></td>
+              <td style="text-align:right">${fmt(stockVal)}</td>
+              <td style="font-size:12px;color:var(--text-3)">${p.warranty||'--'}</td>
+              <td style="text-align:center;white-space:nowrap" onclick="event.stopPropagation()">
+                <button class="btn btn-primary btn-sm" onclick="addToCartFromCatalog('${k}')" title="Thêm vào đơn bán">+ Đơn</button>
+                <button class="btn btn-outline btn-sm" onclick="editProduct('${k}')" title="Sửa">✏️</button>
+                <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteProductFromCatalog('${k}','${p.name.replace(/'/g,"\\'")}')" title="Xóa">🗑</button>
+              </td>
+            </tr>`;
+          }).join('')||'<tr><td colspan="10" class="empty-state">Không tìm thấy sản phẩm nào</td></tr>'}
+        </tbody>
+      </table>
     </div>` + paginationHtml;
   }
+};
+
+window.deleteProductFromCatalog = async (key, name) => {
+  if (!confirm(`Xóa sản phẩm "${name}"?`)) return;
+  await remove(ref(db, 'products/' + key));
+  delete allProducts[key];
+  selectedCatalogKeys.delete(key);
+  toast('Đã xóa sản phẩm', 'success');
+  renderGroupSidebar();
+  filterCatalog();
 };
 
 window.catChangePage = p => { catalogPage=p; filterCatalog(); window.scrollTo(0,0); };
