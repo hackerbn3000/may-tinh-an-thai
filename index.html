@@ -285,7 +285,7 @@
   .dash-chart-grid { display:grid; grid-template-columns:1fr 320px; gap:16px; margin-bottom:18px; }
   .dash-tables-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
   .import-layout { display:grid; grid-template-columns:1fr 340px; gap:14px; height:calc(100vh - var(--header-h) - 40px); }
-  .catalog-layout { display:grid; grid-template-columns:200px 1fr; gap:14px; min-height:calc(100vh - var(--header-h) - 44px); }
+  .catalog-layout { display:grid; grid-template-columns:225px 1fr; gap:14px; min-height:calc(100vh - var(--header-h) - 44px); }
   .table-scroll { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
 
   /* ── MOBILE HAMBURGER & OVERLAY ── */
@@ -518,7 +518,7 @@
       <div class="form-row">
         <div class="form-group"><label>Số lượng tồn</label><input type="number" id="p-stock" placeholder="0"></div>
         <div class="form-group"><label>Nhóm</label>
-          <select id="p-group" onchange="renderProductSpecFields(this.value)">
+          <select id="p-group">
             <option value="">-- Chọn nhóm --</option>
             <option>Hàng mới nhập</option><option>CPU</option><option>RAM</option>
             <option>Mainboard</option><option>VGA</option><option>SSD</option>
@@ -539,7 +539,6 @@
           <option value="Toàn bộ sản phẩm:36 tháng">36 tháng</option>
         </select>
       </div>
-      <div id="p-specs-container" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px"></div>
       <input type="hidden" id="p-key">
       <div id="p-history"></div>
     </div>
@@ -1277,174 +1276,14 @@ window.invSortBy = (col) => {
 };
 
 
-const GROUP_SPEC_TEMPLATES = {
-  'CPU': [
-    { key: 'socket', label: 'Socket', placeholder: 'VD: LGA 1700, AM4, AM5...' },
-    { key: 'cores_threads', label: 'Nhân / Luồng', placeholder: 'VD: 6 nhân / 12 luồng' },
-    { key: 'clock', label: 'Xung nhịp', placeholder: 'VD: 3.5GHz - 4.4GHz' },
-    { key: 'igpu', label: 'Đồ họa tích hợp', placeholder: 'VD: UHD 730 / Không' }
-  ],
-  'RAM': [
-    { key: 'ddr', label: 'Chuẩn RAM', placeholder: 'VD: DDR4, DDR5' },
-    { key: 'capacity', label: 'Dung lượng', placeholder: 'VD: 8GB, 16GB (2x8GB)' },
-    { key: 'bus', label: 'Bus', placeholder: 'VD: 3200MHz, 5600MHz' },
-    { key: 'heatsink', label: 'Tản nhiệt / LED', placeholder: 'VD: Có tản thép / RGB' }
-  ],
-  'Mainboard': [
-    { key: 'socket', label: 'Socket', placeholder: 'VD: LGA 1700, AM4...' },
-    { key: 'chipset', label: 'Chipset', placeholder: 'VD: H610, B760, B550...' },
-    { key: 'ram_support', label: 'Hỗ trợ RAM', placeholder: 'VD: 2 khe DDR4, tối đa 64GB' },
-    { key: 'form_factor', label: 'Kích thước', placeholder: 'VD: Micro-ATX, ATX' }
-  ],
-  'VGA': [
-    { key: 'gpu', label: 'Chip đồ họa (GPU)', placeholder: 'VD: RTX 3060, RX 6600...' },
-    { key: 'vram', label: 'Dung lượng VRAM', placeholder: 'VD: 8GB GDDR6, 12GB GDDR6' },
-    { key: 'psu_rec', label: 'Nguồn đề xuất', placeholder: 'VD: 550W - 650W' },
-    { key: 'ports', label: 'Cổng xuất hình', placeholder: 'VD: 1x HDMI, 3x DP' }
-  ],
-  'SSD': [
-    { key: 'capacity', label: 'Dung lượng', placeholder: 'VD: 256GB, 512GB, 1TB' },
-    { key: 'interface', label: 'Chuẩn giao tiếp', placeholder: 'VD: NVMe PCIe Gen3/4, SATA III' },
-    { key: 'form_factor', label: 'Kích thước', placeholder: 'VD: M.2 2280, 2.5 inch' },
-    { key: 'speed', label: 'Tốc độ đọc/ghi', placeholder: 'VD: 3500 / 3000 MB/s' }
-  ],
-  'HDD': [
-    { key: 'capacity', label: 'Dung lượng', placeholder: 'VD: 1TB, 2TB, 4TB' },
-    { key: 'rpm', label: 'Tốc độ vòng quay', placeholder: 'VD: 5400 RPM, 7200 RPM' },
-    { key: 'form_factor', label: 'Kích thước', placeholder: 'VD: 3.5 inch, 2.5 inch' },
-    { key: 'cache', label: 'Bộ nhớ đệm', placeholder: 'VD: 64MB, 256MB' }
-  ],
-  'Màn hình': [
-    { key: 'size', label: 'Kích thước', placeholder: 'VD: 24 inch, 27 inch' },
-    { key: 'resolution', label: 'Độ phân giải', placeholder: 'VD: Full HD (1920x1080), 2K' },
-    { key: 'refresh_rate', label: 'Tần số quét', placeholder: 'VD: 100Hz, 165Hz, 180Hz' },
-    { key: 'panel', label: 'Tấm nền', placeholder: 'VD: IPS, VA, Fast IPS' }
-  ],
-  'LAPTOP': [
-    { key: 'cpu', label: 'CPU', placeholder: 'VD: Core i5-12450H / Ryzen 5 5600H' },
-    { key: 'ram', label: 'RAM', placeholder: 'VD: 16GB DDR4 3200MHz' },
-    { key: 'storage', label: 'Ổ cứng', placeholder: 'VD: 512GB SSD NVMe' },
-    { key: 'gpu', label: 'Card đồ họa (VGA)', placeholder: 'VD: RTX 3050 4GB / Onboard' },
-    { key: 'screen', label: 'Màn hình', placeholder: 'VD: 15.6" FHD IPS 144Hz' },
-    { key: 'battery_os', label: 'Pin / OS / Tình trạng', placeholder: 'VD: Pin 95%, Win 11, Đẹp 99%' }
-  ],
-  'Nguồn': [
-    { key: 'wattage', label: 'Công suất', placeholder: 'VD: 550W, 650W, 750W' },
-    { key: 'cert', label: 'Chuẩn hiệu suất', placeholder: 'VD: 80 Plus Bronze, Gold' },
-    { key: 'modular', label: 'Loại dây', placeholder: 'VD: Dây liền, Semi-Modular, Full Modular' },
-    { key: 'vga_pin', label: 'Đầu cấp nguồn VGA', placeholder: 'VD: 2x 8-pin (6+2)' }
-  ],
-  'Case': [
-    { key: 'main_support', label: 'Hỗ trợ Mainboard', placeholder: 'VD: ATX, M-ATX, ITX' },
-    { key: 'vga_max', label: 'Chiều dài VGA tối đa', placeholder: 'VD: 330mm' },
-    { key: 'fan_rad', label: 'Hỗ trợ Fan / Tản nước', placeholder: 'VD: Kèm 3 fan RGB, Rad 240mm' },
-    { key: 'color', label: 'Màu sắc / Chất liệu', placeholder: 'VD: Đen / Trắng, Kính cường lực' }
-  ],
-  'Tản Nhiệt': [
-    { key: 'type', label: 'Loại tản nhiệt', placeholder: 'VD: Tản khí tháp đơn, AIO 240/360' },
-    { key: 'socket_support', label: 'Hỗ trợ Socket', placeholder: 'VD: Intel 1700/1200, AMD AM4/AM5' },
-    { key: 'tdp', label: 'TDP / Kích thước', placeholder: 'VD: 220W, Fan 120mm ARGB' },
-    { key: 'color', label: 'Màu sắc', placeholder: 'VD: Đen / Trắng' }
-  ],
-  'Bàn Phím': [
-    { key: 'type', label: 'Loại phím / Switch', placeholder: 'VD: Cơ Red Switch, Giả cơ' },
-    { key: 'layout', label: 'Layout', placeholder: 'VD: Fullsize 104 phím, TKL 87, 75%' },
-    { key: 'connection', label: 'Kết nối', placeholder: 'VD: Có dây USB, 3 Mode (Dây/2.4G/BT)' },
-    { key: 'led', label: 'Đèn nền', placeholder: 'VD: RGB, Rainbow, Không LED' }
-  ],
-  'Chuột': [
-    { key: 'connection', label: 'Kết nối', placeholder: 'VD: Có dây, Không dây 2.4G/Bluetooth' },
-    { key: 'dpi', label: 'Mắt đọc / DPI', placeholder: 'VD: PAW3395 / 12.000 DPI' },
-    { key: 'weight', label: 'Trọng lượng', placeholder: 'VD: 59g, 85g' },
-    { key: 'color', label: 'Màu sắc', placeholder: 'VD: Đen / Trắng' }
-  ],
-  'Tai Nghe': [
-    { key: 'connection', label: 'Kết nối', placeholder: 'VD: USB 7.1, Jack 3.5mm, Không dây' },
-    { key: 'mic', label: 'Micro / LED', placeholder: 'VD: Mic lọc ồn, LED RGB' },
-    { key: 'color', label: 'Màu sắc', placeholder: 'VD: Đen / Trắng' }
-  ]
-};
-
-function resolveGroupSpecTemplate(groupName) {
-  if (!groupName) return [];
-  const norm = groupName.trim().toLowerCase();
-  for (const [k, fields] of Object.entries(GROUP_SPEC_TEMPLATES)) {
-    if (k.toLowerCase() === norm) return fields;
-  }
-  if (norm.includes('laptop') || norm.includes('máy bộ') || norm.includes('dàn game')) return GROUP_SPEC_TEMPLATES['LAPTOP'];
-  if (norm.includes('cpu')) return GROUP_SPEC_TEMPLATES['CPU'];
-  if (norm.includes('ram')) return GROUP_SPEC_TEMPLATES['RAM'];
-  if (norm.includes('main')) return GROUP_SPEC_TEMPLATES['Mainboard'];
-  if (norm.includes('vga') || norm.includes('card')) return GROUP_SPEC_TEMPLATES['VGA'];
-  if (norm.includes('ssd')) return GROUP_SPEC_TEMPLATES['SSD'];
-  if (norm.includes('hdd')) return GROUP_SPEC_TEMPLATES['HDD'];
-  if (norm.includes('màn hình')) return GROUP_SPEC_TEMPLATES['Màn hình'];
-  if (norm.includes('nguồn')) return GROUP_SPEC_TEMPLATES['Nguồn'];
-  if (norm.includes('case') || norm.includes('vỏ')) return GROUP_SPEC_TEMPLATES['Case'];
-  if (norm.includes('tản')) return GROUP_SPEC_TEMPLATES['Tản Nhiệt'];
-  if (norm.includes('phím')) return GROUP_SPEC_TEMPLATES['Bàn Phím'];
-  if (norm.includes('chuột')) return GROUP_SPEC_TEMPLATES['Chuột'];
-  if (norm.includes('tai nghe')) return GROUP_SPEC_TEMPLATES['Tai Nghe'];
-  return [];
-}
-
-window.renderProductSpecFields = (groupName, existingSpecs = null) => {
-  const box = document.getElementById('p-specs-container');
-  if (!box) return;
-  const specsObj = existingSpecs !== null ? existingSpecs : (window._currentProductSpecs || {});
-  const fields = resolveGroupSpecTemplate(groupName);
-  const extraKeys = Object.keys(specsObj).filter(k => !fields.some(f => f.key === k) && specsObj[k]);
-
-  if (!fields.length && !extraKeys.length) {
-    box.style.display = 'none';
-    box.innerHTML = '';
-    return;
-  }
-
-  const allFields = [
-    ...fields,
-    ...extraKeys.map(k => ({ key: k, label: k, placeholder: '' }))
-  ];
-
-  box.style.display = 'block';
-  box.innerHTML = `
-    <div style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between">
-      <span>⚙️ Thông số kỹ thuật (${groupName})</span>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      ${allFields.map(f => `
-        <div class="form-group" style="margin-bottom:0">
-          <label style="font-size:11px;margin-bottom:3px">${f.label}</label>
-          <input type="text" class="p-spec-input" data-spec-key="${f.key}" data-spec-label="${f.label}"
-            value="${String(specsObj[f.key] || '').replace(/"/g, '&quot;')}"
-            placeholder="${f.placeholder || ''}" style="padding:7px 9px;font-size:12px">
-        </div>
-      `).join('')}
-    </div>
-  `;
-};
-
-function collectProductSpecs() {
-  const inputs = document.querySelectorAll('#p-specs-container .p-spec-input');
-  const specs = {};
-  inputs.forEach(inp => {
-    const k = inp.dataset.specKey;
-    const v = inp.value.trim();
-    if (k && v) specs[k] = v;
-  });
-  return Object.keys(specs).length ? specs : null;
-}
-
-function fillGroupSelect(selected='', existingSpecs={}) {
+function fillGroupSelect(selected='') {
   const sel = document.getElementById('p-group'); if(!sel) return;
-  window._currentProductSpecs = existingSpecs || {};
   const names = new Set(Object.values(allGroups).map(g=>g.name).filter(Boolean));
   if (selected) names.add(selected);
   const list = [...names].sort((a,b)=>a.localeCompare(b,'vi'));
   sel.innerHTML = '<option value="">-- Chọn nhóm --</option>'
     + list.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('');
   sel.value = selected;
-  renderProductSpecFields(selected, window._currentProductSpecs);
 }
 
 window.openAddProduct = () => {
@@ -1478,7 +1317,7 @@ window.editProduct = (key) => {
   document.getElementById('p-price').value = p.price||0;
   document.getElementById('p-stock').value = p.stock||0;
   document.getElementById('p-warranty').value = p.warranty||'';
-  fillGroupSelect(p.group||p.category||'', p.specs||{});
+  fillGroupSelect(p.group||p.category||'');
   document.getElementById('p-key').value = key;
 
   // Lịch sử sản phẩm
@@ -1545,7 +1384,6 @@ window.saveProduct = async () => {
   const price = parseInt(document.getElementById('p-price').value)||0;
   const importPrice = parseInt(document.getElementById('p-import').value)||0;
   const stock = parseInt(document.getElementById('p-stock').value)||0;
-  const specs = collectProductSpecs();
   const data = { ...existing, name, price, importPrice, stock,
     avgPrice: importPrice,
     group: document.getElementById('p-group').value,
@@ -1553,8 +1391,6 @@ window.saveProduct = async () => {
     code: existing.code || key,
     last_updated: Date.now()
   };
-  if (specs) data.specs = specs;
-  else delete data.specs;
   await set(ref(db, 'products/' + key), data);
   allProducts[key] = data;
   closeModal('modal-product');
@@ -3208,32 +3044,53 @@ function renderGroupSidebar() {
   const el = document.getElementById('cat-group-list'); if(!el) return;
   const groups = getGroupList();
   const countMap = {};
+  const valMap = {};
+  let totalAll = 0;
+  let totalAllVal = 0;
   Object.values(allProducts).forEach(p => {
+    if(!p.name) return;
+    totalAll += 1;
+    const stockVal = (p.avgPrice || p.importPrice || 0) * (p.stock || 0);
+    totalAllVal += stockVal;
     const g = p.group || p.category || '';
-    if(g) countMap[g] = (countMap[g]||0) + 1;
+    if(g) {
+      countMap[g] = (countMap[g]||0) + 1;
+      valMap[g] = (valMap[g]||0) + stockVal;
+    }
   });
-  const totalAll = Object.values(allProducts).filter(p=>p.name).length;
 
   const itemStyle = (active) => 'display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px;transition:background .1s;'
     + (active ? 'background:var(--blue);color:#fff;font-weight:600;' : 'color:var(--text);');
 
   el.innerHTML = `
     <div onclick="selectCatalogGroup('')" style="${itemStyle(catalogSelectedGroup==='')}">
-      <span style="flex:1">Tất cả</span>
-      <span style="font-size:11px;opacity:.7">${totalAll}</span>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+          <span>Tất cả</span>
+          <span style="font-size:11px;opacity:.75">${totalAll}</span>
+        </div>
+        <div style="font-size:11px;margin-top:2px;font-weight:600;color:${catalogSelectedGroup===''?'rgba(255,255,255,0.9)':'var(--blue)'}">${fmt(totalAllVal)}</div>
+      </div>
     </div>`
     + groups.map(([k,g]) => {
       const cnt = countMap[g.name] || 0;
+      const gVal = valMap[g.name] || 0;
       const active = catalogSelectedGroup === g.name;
+      const safeName = g.name.replace(/'/g,"\\'");
       return '<div style="' + itemStyle(active) + 'position:relative" '
         + 'onmouseenter="this.querySelector(\'.grp-actions\').style.display=\'flex\'" '
         + 'onmouseleave="this.querySelector(\'.grp-actions\').style.display=\'none\'">'
-        + '<span style="font-size:15px;flex-shrink:0">' + (g.icon||'🖥️') + '</span>'
-        + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="selectCatalogGroup(\'' + g.name.replace(/'/g,"\\'") + '\')">' + g.name + '</span>'
-        + '<span style="font-size:11px;opacity:.7;flex-shrink:0" onclick="selectCatalogGroup(\'' + g.name.replace(/'/g,"\\'") + '\')">' + (cnt||'') + '</span>'
+        + '<span style="font-size:15px;flex-shrink:0" onclick="selectCatalogGroup(\'' + safeName + '\')">' + (g.icon||'🖥️') + '</span>'
+        + '<div style="flex:1;min-width:0" onclick="selectCatalogGroup(\'' + safeName + '\')">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px">'
+        + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + g.name + '</span>'
+        + '<span style="font-size:11px;opacity:.75;flex-shrink:0">' + (cnt||'') + '</span>'
+        + '</div>'
+        + '<div style="font-size:11px;margin-top:2px;font-weight:600;color:' + (active?'rgba(255,255,255,0.9)':'var(--blue)') + '">' + fmt(gVal) + '</div>'
+        + '</div>'
         + '<div class="grp-actions" style="display:none;gap:2px;flex-shrink:0;margin-left:4px">'
         + '<button onclick="event.stopPropagation();openEditGroup(\'' + k + '\')" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;' + (active?'color:#fff':'color:var(--blue-dark)') + '" title="Sửa">✏️</button>'
-        + '<button onclick="event.stopPropagation();deleteGroup(\'' + k + '\',\'' + g.name.replace(/'/g,"\\'") + '\')" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;' + (active?'color:#fff':'color:var(--red)') + '" title="Xóa">🗑</button>'
+        + '<button onclick="event.stopPropagation();deleteGroup(\'' + k + '\',\'' + safeName + '\')" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;' + (active?'color:#fff':'color:var(--red)') + '" title="Xóa">🗑</button>'
         + '</div>'
         + '</div>';
     }).join('');
@@ -3455,9 +3312,11 @@ window.filterCatalog = () => {
       <span class="page-info">Trang ${catalogPage}/${pages} · ${fmtN(total)} sản phẩm</span>
     </div>` : '';
 
+  const filteredStockVal = prods.reduce((s,[,p]) => s + (p.avgPrice||p.importPrice||0)*(p.stock||0), 0);
   const statsHtml = `
     <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
       <span style="font-size:13px;color:var(--text-3)">Hiển thị <b style="color:var(--text)">${fmtN(slice.length)}</b> / ${fmtN(total)} sản phẩm</span>
+      <span style="font-size:13px;color:var(--text-3)">· Tổng tiền hàng: <b style="color:var(--blue)">${fmt(filteredStockVal)}</b></span>
       ${grp ? `<span class="badge badge-blue">${grp}</span>` : ''}
       ${sf==='in' ? `<span class="badge badge-green">Còn hàng</span>` : ''}
       ${sf==='out' ? `<span class="badge badge-red">Hết hàng</span>` : ''}
