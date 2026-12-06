@@ -285,7 +285,7 @@
   .dash-chart-grid { display:grid; grid-template-columns:1fr 320px; gap:16px; margin-bottom:18px; }
   .dash-tables-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
   .import-layout { display:grid; grid-template-columns:1fr 340px; gap:14px; height:calc(100vh - var(--header-h) - 40px); }
-  .catalog-layout { display:grid; grid-template-columns:225px 1fr; gap:14px; min-height:calc(100vh - var(--header-h) - 44px); }
+  .catalog-layout { display:grid; grid-template-columns:205px 1fr; gap:14px; min-height:calc(100vh - var(--header-h) - 44px); }
   .table-scroll { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
 
   /* ── MOBILE HAMBURGER & OVERLAY ── */
@@ -3064,30 +3064,19 @@ function renderGroupSidebar() {
 
   el.innerHTML = `
     <div onclick="selectCatalogGroup('')" style="${itemStyle(catalogSelectedGroup==='')}">
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-          <span>Tất cả</span>
-          <span style="font-size:11px;opacity:.75">${totalAll}</span>
-        </div>
-        <div style="font-size:11px;margin-top:2px;font-weight:600;color:${catalogSelectedGroup===''?'rgba(255,255,255,0.9)':'var(--blue)'}">${fmt(totalAllVal)}</div>
-      </div>
+      <span style="flex:1">Tất cả</span>
+      <span style="font-size:11px;opacity:.75">${totalAll}</span>
     </div>`
     + groups.map(([k,g]) => {
       const cnt = countMap[g.name] || 0;
-      const gVal = valMap[g.name] || 0;
       const active = catalogSelectedGroup === g.name;
       const safeName = g.name.replace(/'/g,"\\'");
       return '<div style="' + itemStyle(active) + 'position:relative" '
         + 'onmouseenter="this.querySelector(\'.grp-actions\').style.display=\'flex\'" '
         + 'onmouseleave="this.querySelector(\'.grp-actions\').style.display=\'none\'">'
         + '<span style="font-size:15px;flex-shrink:0" onclick="selectCatalogGroup(\'' + safeName + '\')">' + (g.icon||'🖥️') + '</span>'
-        + '<div style="flex:1;min-width:0" onclick="selectCatalogGroup(\'' + safeName + '\')">'
-        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px">'
-        + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + g.name + '</span>'
-        + '<span style="font-size:11px;opacity:.75;flex-shrink:0">' + (cnt||'') + '</span>'
-        + '</div>'
-        + '<div style="font-size:11px;margin-top:2px;font-weight:600;color:' + (active?'rgba(255,255,255,0.9)':'var(--blue)') + '">' + fmt(gVal) + '</div>'
-        + '</div>'
+        + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="selectCatalogGroup(\'' + safeName + '\')">' + g.name + '</span>'
+        + '<span style="font-size:11px;opacity:.75;flex-shrink:0" onclick="selectCatalogGroup(\'' + safeName + '\')">' + (cnt||'') + '</span>'
         + '<div class="grp-actions" style="display:none;gap:2px;flex-shrink:0;margin-left:4px">'
         + '<button onclick="event.stopPropagation();openEditGroup(\'' + k + '\')" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;' + (active?'color:#fff':'color:var(--blue-dark)') + '" title="Sửa">✏️</button>'
         + '<button onclick="event.stopPropagation();deleteGroup(\'' + k + '\',\'' + safeName + '\')" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;' + (active?'color:#fff':'color:var(--red)') + '" title="Xóa">🗑</button>'
@@ -3312,23 +3301,36 @@ window.filterCatalog = () => {
       <span class="page-info">Trang ${catalogPage}/${pages} · ${fmtN(total)} sản phẩm</span>
     </div>` : '';
 
+  const filteredStockQty = prods.reduce((s,[,p]) => s + (p.stock||0), 0);
   const filteredStockVal = prods.reduce((s,[,p]) => s + (p.avgPrice||p.importPrice||0)*(p.stock||0), 0);
-  const statsHtml = `
-    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
-      <span style="font-size:13px;color:var(--text-3)">Hiển thị <b style="color:var(--text)">${fmtN(slice.length)}</b> / ${fmtN(total)} sản phẩm</span>
-      <span style="font-size:13px;color:var(--text-3)">· Tổng tiền hàng: <b style="color:var(--blue)">${fmt(filteredStockVal)}</b></span>
+  const summaryInlineHtml = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-2)">
+      <span>Tổng sản phẩm: <b style="color:var(--text)">${fmtN(total)}</b></span>
+      <span style="color:var(--text-3)">-</span>
+      <span>Số lượng tồn: <b style="color:var(--green)">${fmtN(filteredStockQty)}</b></span>
+      <span style="color:var(--text-3)">-</span>
+      <span>Tổng giá trị: <b style="color:var(--blue)">${fmt(filteredStockVal)}</b></span>
+    </div>`;
+  const filterBadgesHtml = (grp || sf==='in' || sf==='out' || q) ? `
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
       ${grp ? `<span class="badge badge-blue">${grp}</span>` : ''}
       ${sf==='in' ? `<span class="badge badge-green">Còn hàng</span>` : ''}
       ${sf==='out' ? `<span class="badge badge-red">Hết hàng</span>` : ''}
       ${q ? `<span class="badge badge-orange">Tìm: "${q}"</span>` : ''}
-    </div>`;
+    </div>` : '';
 
   const arrow = (col) => catSortField===col ? (catSortDir===1?' ↑':' ↓') : '';
   const thStyle = 'cursor:pointer;user-select:none;white-space:nowrap';
   const allCheckedOnPage = slice.length > 0 && slice.every(([k]) => selectedCatalogKeys.has(k));
 
   if (catalogView === 'grid') {
-    wrap.innerHTML = bulkBarHtml + statsHtml + `
+    wrap.innerHTML = bulkBarHtml + filterBadgesHtml + `
+    <div class="table-wrap" style="margin-bottom:12px">
+      <div class="table-header" style="border-bottom:none">
+        <span class="table-title" style="flex:0 0 auto;margin-right:12px">Danh sách sản phẩm</span>
+        ${summaryInlineHtml}
+      </div>
+    </div>
     <div class="catalog-grid">
       ${slice.map(([k,p])=>{
         const stock = p.stock||0;
@@ -3358,11 +3360,11 @@ window.filterCatalog = () => {
       }).join('')||'<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div>Không tìm thấy sản phẩm</div>'}
     </div>` + paginationHtml;
   } else {
-    wrap.innerHTML = bulkBarHtml + statsHtml + `
+    wrap.innerHTML = bulkBarHtml + filterBadgesHtml + `
     <div class="table-wrap" style="overflow-x:auto">
       <div class="table-header">
-        <span class="table-title">Danh sách sản phẩm</span>
-        <span class="text-muted" style="font-size:12px">${fmtN(total)} kết quả</span>
+        <span class="table-title" style="flex:0 0 auto;margin-right:12px">Danh sách sản phẩm</span>
+        ${summaryInlineHtml}
       </div>
       <table>
         <thead><tr>
