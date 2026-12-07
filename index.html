@@ -3302,12 +3302,15 @@ window.filterCatalog = () => {
     </div>` : '';
 
   const filteredStockQty = prods.reduce((s,[,p]) => s + (p.stock||0), 0);
-  const filteredStockVal = prods.reduce((s,[,p]) => s + (p.avgPrice||p.importPrice||0)*(p.stock||0), 0);
+  const filteredImportVal = prods.reduce((s,[,p]) => s + (p.importPrice||0)*(p.stock||0), 0);
+  const filteredStockVal = prods.reduce((s,[,p]) => s + (p.price||0)*(p.stock||0), 0);
   const summaryInlineHtml = `
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-2)">
       <span>Tổng sản phẩm: <b style="color:var(--text)">${fmtN(total)}</b></span>
       <span style="color:var(--text-3)">-</span>
       <span>Số lượng tồn: <b style="color:var(--green)">${fmtN(filteredStockQty)}</b></span>
+      <span style="color:var(--text-3)">-</span>
+      <span>Giá trị nhập hàng: <b style="color:var(--orange)">${fmt(filteredImportVal)}</b></span>
       <span style="color:var(--text-3)">-</span>
       <span>Tổng giá trị: <b style="color:var(--blue)">${fmt(filteredStockVal)}</b></span>
     </div>`;
