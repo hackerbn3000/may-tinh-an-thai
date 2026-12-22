@@ -430,6 +430,45 @@
     .stat-value { font-size:16px !important; }
     .catalog-grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
   }
+
+  /* ── WARRANTY CHECKER & TICKETS ── */
+  .ext-check-grid {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px;
+  }
+  .ext-check-card {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:#fff; border:1.5px solid var(--border); border-radius:10px;
+    padding:10px 12px; cursor:pointer; transition:all .15s;
+  }
+  .ext-check-card:hover {
+    border-color:var(--blue); background:var(--blue-light);
+    transform:translateY(-1px); box-shadow:0 3px 10px rgba(26,111,212,0.1);
+  }
+  .warranty-site-chip {
+    display:inline-flex; align-items:center; gap:6px;
+    background:#fff; border:1.5px solid var(--border); border-radius:8px;
+    padding:6px 10px; font-size:12px; font-weight:600; color:var(--blue-dark);
+    cursor:pointer; transition:all .15s;
+  }
+  .warranty-site-chip:hover {
+    border-color:var(--blue); background:var(--blue-light);
+  }
+  .warranty-site-chip .chip-act {
+    background:none; border:none; cursor:pointer; font-size:12px;
+    padding:1px 3px; border-radius:4px; color:var(--text-3); line-height:1;
+  }
+  .warranty-site-chip .chip-act:hover {
+    background:rgba(0,0,0,0.06); color:var(--text);
+  }
+  .warranty-site-chip .chip-act.del:hover { color:var(--red); }
+  .war-checker-box {
+    background:linear-gradient(135deg, #f8fbff 0%, #eef4fc 100%);
+    border:1.5px solid #bfdbfe; border-radius:12px; padding:18px;
+  }
+  .war-checker-result {
+    margin-top:14px; background:#fff; border:1px solid var(--border);
+    border-radius:10px; padding:14px;
+  }
 </style>
 </head>
 <body>
@@ -693,6 +732,66 @@
   </div>
 </div>
 
+
+<!-- MODAL TIẾP NHẬN / SỬA ĐƠN BẢO HÀNH -->
+<div class="modal-overlay" id="modal-warranty-ticket">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3 id="modal-wt-title">🔧 Tiếp nhận đơn bảo hành</h3>
+      <button class="btn-close" onclick="closeModal('modal-warranty-ticket')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Tên khách hàng *</label><input type="text" id="wt-customer" placeholder="VD: Anh Minh"></div>
+        <div class="form-group"><label>Số điện thoại</label><input type="text" id="wt-phone" placeholder="0xxx..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Sản phẩm / Thiết bị *</label><input type="text" id="wt-product" placeholder="VD: VGA RTX 3060 / Main B660"></div>
+        <div class="form-group"><label>Serial Number (S/N)</label><input type="text" id="wt-sn" placeholder="Bắn mã hoặc nhập S/N" style="font-family:monospace"></div>
+      </div>
+      <div class="form-group"><label>Tình trạng lỗi / Mô tả *</label><textarea id="wt-issue" rows="2" placeholder="VD: Không lên hình, quạt quay ngắt..."></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>Trạng thái</label>
+          <select id="wt-status">
+            <option value="received">Mới nhận</option>
+            <option value="checking">Đang kiểm tra / sửa</option>
+            <option value="sent_vendor">Đã gửi hãng / NPP</option>
+            <option value="done">Đã xong (chờ trả)</option>
+            <option value="returned">Đã trả khách</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Hẹn trả khách</label><input type="date" id="wt-due"></div>
+      </div>
+      <div class="form-group"><label>Ghi chú / Nơi gửi bảo hành</label><input type="text" id="wt-note" placeholder="VD: Gửi Mai Hoàng Bắc Ninh..."></div>
+      <input type="hidden" id="wt-key">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-warranty-ticket')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveWarrantyTicket()">💾 Lưu đơn bảo hành</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL THÊM / SỬA WEB CHECK BẢO HÀNH -->
+<div class="modal-overlay" id="modal-warranty-site">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <h3 id="modal-ws-title">🌐 Thêm web check bảo hành</h3>
+      <button class="btn-close" onclick="closeModal('modal-warranty-site')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Tên hãng / Nhà phân phối *</label><input type="text" id="ws-name" placeholder="VD: Mai Hoàng, Asus, Phong Vũ..."></div>
+      <div class="form-group"><label>Đường dẫn URL tra cứu *</label><input type="text" id="ws-url" placeholder="https://..."></div>
+      <div class="form-group"><label>Ghi chú ngắn (tùy chọn)</label><input type="text" id="ws-note" placeholder="VD: Check BH linh kiện MSI, G.Skill..."></div>
+      <input type="hidden" id="ws-key">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-warranty-site')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveWarrantySite()">💾 Lưu lên Firebase</button>
+    </div>
+  </div>
+</div>
+
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -725,6 +824,18 @@ let allOrders = {};
 let allImportReceipts = {};
 let allReturns = {};
 let allSerials = {};
+let allWarrantyTickets = {};
+let customWarrantySites = {};
+const DEFAULT_WARRANTY_SITES = [
+  { id: 'maihoang', name: 'Mai Hoàng', url: 'https://maihoang.com.vn/tra-cuu-bao-hanh', note: 'MSI, G.Skill, Corsair, Cooler Master...' },
+  { id: 'thuylinh', name: 'Thủy Linh', url: 'https://thuylinh.vn/tra-cuu-bao-hanh', note: 'ASUS, Gigabyte, Intel, Kingston...' },
+  { id: 'spc', name: 'Vĩnh Xuân – SPC', url: 'https://spc.com.vn/tra-cuu-bao-hanh', note: 'ASUS, Seagate, Logitech, WD...' },
+  { id: 'vietson', name: 'Viết Sơn', url: 'https://vietson.com.vn/tra-cuu-bao-hanh', note: 'Intel, Gigabyte, Cooler Master...' },
+  { id: 'vienson', name: 'Viễn Sơn', url: 'https://microstar.vn/tra-cuu-bao-hanh', note: 'Gigabyte, WD, Kingmax, MSI...' },
+  { id: 'vinago', name: 'Vinago', url: 'https://vinagoco.vn/tra-cuu-bao-hanh', note: 'Màn hình, linh kiện, Android Box...' },
+  { id: 'digiworld', name: 'Digiworld', url: 'https://digiworld.com.vn/tra-cuu-bao-hanh', note: 'Laptop, Dell, HP, Xiaomi, linh kiện...' },
+  { id: 'linaco', name: 'Linaco', url: 'https://linaco.vn/tra-cuu-bao-hanh', note: 'Phụ kiện, thiết bị mạng, linh kiện...' }
+];
 let cart = [];
 let selectedCustomer = null;
 let editingOrderKey = null;
@@ -789,7 +900,9 @@ window.exportBackupJSON = () => {
       orders: allOrders,
       importReceipts: allImportReceipts,
       returns: allReturns,
-      serials: allSerials
+      serials: allSerials,
+      warrantyTickets: allWarrantyTickets,
+      warrantySites: customWarrantySites
     };
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -811,14 +924,16 @@ window.exportBackupJSON = () => {
 // ── DATA LOAD ──
 async function loadAllData() {
   try {
-    const [pSnap, cSnap, sSnap, oSnap, iSnap, rSnap, snSnap] = await Promise.all([
+    const [pSnap, cSnap, sSnap, oSnap, iSnap, rSnap, snSnap, wtSnap, wsSnap] = await Promise.all([
       get(ref(db, 'products')),
       get(ref(db, 'customers')),
       get(ref(db, 'suppliers')),
       get(ref(db, 'orders')),
       get(ref(db, 'importReceipts')),
       get(ref(db, 'returns')),
-      get(ref(db, 'serials'))
+      get(ref(db, 'serials')),
+      get(ref(db, 'warrantyTickets')),
+      get(ref(db, 'warrantySites'))
     ]);
     allProducts = pSnap.val() || {};
     allCustomers = cSnap.val() || {};
@@ -827,6 +942,8 @@ async function loadAllData() {
     allImportReceipts = iSnap.val() || {};
     allReturns = rSnap.val() || {};
     allSerials = snSnap.val() || {};
+    allWarrantyTickets = wtSnap.val() || {};
+    customWarrantySites = wsSnap.val() || {};
     await loadGroups();
     navigate('dashboard');
   } catch (e) {
@@ -3804,7 +3921,6 @@ window.filterCatalog = () => {
             <div class="catalog-card-import">Nhập: ${fmt(p.importPrice||0)}</div>
           </div>
           <div class="catalog-card-footer">
-            <button class="btn btn-primary btn-sm" style="flex:1" onclick="event.stopPropagation();addToCartFromCatalog('${k}')">+ Đơn</button>
             <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openSnModal('${k}')" title="Cập nhật Serial Number">🏷️ SN (${getProductSerialStats(k).inStock}/${stock})</button>
           </div>
         </div>`;
@@ -3852,7 +3968,6 @@ window.filterCatalog = () => {
               <td style="text-align:right">${fmt(stockVal)}</td>
               <td style="font-size:12px;color:var(--text-3)">${p.warranty||'--'}</td>
               <td style="text-align:center;white-space:nowrap" onclick="event.stopPropagation()">
-                <button class="btn btn-primary btn-sm" onclick="addToCartFromCatalog('${k}')" title="Thêm vào đơn bán">+ Đơn</button>
                 <button class="btn btn-outline btn-sm" onclick="openSnModal('${k}')" title="Cập nhật Serial Number (SN)">🏷️ SN (${getProductSerialStats(k).inStock}/${stock})</button>
                 <button class="btn btn-outline btn-sm" onclick="editProduct('${k}')" title="Sửa">✏️</button>
                 <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteProductFromCatalog('${k}','${p.name.replace(/'/g,"\\'")}')" title="Xóa">🗑</button>
@@ -3911,14 +4026,25 @@ window.addToCartFromCatalog = (key) => {
 };
 
 // ── WARRANTY & SERIAL CROSS-CHECK ──
+let wtFilterStatus = 'all';
+
+function getCustomWarrantySiteEntries() {
+  if (!customWarrantySites) return [];
+  if (Array.isArray(customWarrantySites)) {
+    return customWarrantySites
+      .map((s, idx) => [String(idx), s])
+      .filter(([, s]) => s && s.name && s.url);
+  }
+  return Object.entries(customWarrantySites).filter(([, s]) => s && s.name && s.url);
+}
+
 function getAllWarrantySites() {
-  const custom = Array.isArray(customWarrantySites) ? customWarrantySites : Object.values(customWarrantySites || {});
-  return [...DEFAULT_WARRANTY_SITES, ...custom];
+  return [...DEFAULT_WARRANTY_SITES, ...getCustomWarrantySiteEntries().map(([, s]) => s)];
 }
 
 function calcWarrantyExpiry(soldAt, warrantyStr) {
   if (!soldAt || !warrantyStr) return null;
-  const m = warrantyStr.match(/(\d+)\s*tháng/i);
+  const m = String(warrantyStr).match(/(\d+)\s*tháng/i);
   if (!m) return null;
   const months = parseInt(m[1], 10);
   const exp = new Date(soldAt);
@@ -3926,64 +4052,316 @@ function calcWarrantyExpiry(soldAt, warrantyStr) {
   return exp;
 }
 
-function renderWarranty(content) {
-  const sites = getAllWarrantySites();
+const WT_STATUS_META = {
+  received: { label: 'Mới nhận', badge: 'badge-blue' },
+  checking: { label: 'Đang kiểm tra', badge: 'badge-orange' },
+  sent_vendor: { label: 'Đã gửi hãng/NPP', badge: 'badge-orange' },
+  done: { label: 'Đã xong (chờ trả)', badge: 'badge-green' },
+  returned: { label: 'Đã trả khách', badge: 'badge-green' }
+};
+
+function renderWarranty(content, actions) {
+  if (actions) {
+    actions.innerHTML = `
+      <div class="flex-gap">
+        <button class="btn btn-outline" onclick="openWarrantySiteModal()">+ Thêm web check mới</button>
+        <button class="btn btn-primary" onclick="openWarrantyTicketModal()">+ Tiếp nhận bảo hành</button>
+      </div>`;
+  }
+
   content.innerHTML = `
-  <div style="max-width:960px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;flex-direction:column;gap:18px;max-width:1180px">
+
+    <!-- KHU VỰC DANH SÁCH WEB CHECK BẢO HÀNH (FIREBASE: warrantySites) -->
+    <div class="table-wrap" style="padding:14px 16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div style="font-size:13px;font-weight:700;color:var(--text)">🌐 Danh sách Web Check Bảo Hành (lưu trên Firebase)</div>
+        <button class="btn btn-outline btn-sm" onclick="openWarrantySiteModal()">+ Thêm web check mới</button>
+      </div>
+      <div id="ws-chips-wrap" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
+    </div>
+
+    <!-- PHẦN TRÊN: DANH SÁCH ĐƠN ĐANG NHẬN BẢO HÀNH TẠI CỬA HÀNG -->
     <div class="table-wrap">
       <div class="table-header">
-        <span class="table-title">🔧 Tra cứu Bảo hành & Đối chiếu Serial đa nguồn</span>
-        <span class="badge badge-blue">Hỗ trợ máy bắn mã vạch</span>
+        <span class="table-title">🛠️ Phần 1: Đơn đang nhận bảo hành tại cửa hàng</span>
+        <div class="flex-gap">
+          <div class="search-box"><input type="search" id="wt-search" placeholder="Tìm khách, SĐT, SP, S/N..." style="width:200px" oninput="renderWarrantyTicketsTable()"></div>
+          <select id="wt-filter-status" onchange="wtFilterStatus=this.value;renderWarrantyTicketsTable()" style="width:155px">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Đang xử lý</option>
+            <option value="received">Mới nhận</option>
+            <option value="checking">Đang kiểm tra</option>
+            <option value="sent_vendor">Đã gửi hãng/NPP</option>
+            <option value="done">Đã xong (chờ trả)</option>
+            <option value="returned">Đã trả khách</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="openWarrantyTicketModal()">+ Tiếp nhận</button>
+        </div>
       </div>
-      <div style="padding:18px">
-        <div class="flex-gap" style="margin-bottom:10px">
-          <div class="barcode-input-wrap" style="flex:1">
-            <span style="font-size:18px">📟</span>
-            <input type="text" id="war-search" placeholder="Bắn mã Serial (S/N), mã vạch sản phẩm hoặc nhập tên linh kiện..." autofocus
-              oninput="searchWarranty(this.value)"
-              onkeydown="if(event.key==='Enter'){event.preventDefault();searchWarranty(this.value, true);}">
-            <button class="btn btn-outline btn-sm" onclick="copyCurrentWarrantyCode()">📋 Copy mã</button>
-          </div>
-          <button class="btn btn-primary" onclick="openAllWarrantySites()">🚀 Mở tất cả trang check (${sites.length})</button>
-        </div>
-        <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">
-          💡 Bắn mã Serial từ tem linh kiện: hệ thống tự tra lịch sử <b>Nhập từ NCC / Bán cho Khách</b> của cửa hàng, đồng thời <b>tự động copy mã S/N</b> vào bộ nhớ tạm để bạn dán (Ctrl+V) ngay sang các web đối chiếu bên dưới.
-        </div>
+      <div class="table-scroll" id="wt-table-wrap"></div>
+    </div>
 
-        <div id="war-results"></div>
+    <!-- PHẦN DƯỚI: GIAO DIỆN WARRANTY CHECKER (KIỂM TRA S/N CỬA HÀNG & 8 NPP LỚN) -->
+    <div class="war-checker-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--blue-dark)">🔍 Phần 2: Warranty Checker — Tra cứu Serial Number (S/N)</div>
+          <div style="font-size:12px;color:var(--text-2);margin-top:2px">Kiểm tra lịch sử bảo hành của Máy tính An Thái & đối chiếu nhanh với 8 nhà phân phối lớn tại Việt Nam</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAllDefaultDistributors()">🚀 Mở tất cả 8 NPP</button>
+      </div>
 
-        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
-            <div style="font-size:13px;font-weight:700;color:var(--text)">🌐 Tra cứu nhanh trên các hệ thống khác (đối chiếu nơi bán & ngày bán ra)</div>
-            <button class="btn btn-outline btn-sm" onclick="addCustomWarrantySite()">+ Thêm web check mới</button>
-          </div>
-          <div class="ext-check-grid" id="war-ext-sites">
-            ${sites.map((s, idx) => `
-              <div class="ext-check-card" onclick="openWarrantySite('${s.url.replace(/'/g, "\'")}', '${s.name.replace(/'/g, "\'")}')">
-                <div style="min-width:0">
-                  <div style="font-size:13px;font-weight:700;color:var(--blue-dark)">${s.name}</div>
-                  <div style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.note || s.url}</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
-                  <span class="badge badge-blue">Check ↗</span>
-                  ${idx >= DEFAULT_WARRANTY_SITES.length ? `<button class="btn-remove" onclick="event.stopPropagation();removeCustomWarrantySite(${idx - DEFAULT_WARRANTY_SITES.length})" title="Xóa web">×</button>` : ''}
-                </div>
+      <div class="flex-gap" style="margin-bottom:10px">
+        <div class="barcode-input-wrap" style="flex:1;min-width:240px">
+          <span style="font-size:18px">📟</span>
+          <input type="text" id="war-search" placeholder="Nhập hoặc bắn mã Serial Number (S/N)..." autofocus
+            oninput="searchWarranty(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();searchWarranty(this.value, true);}">
+          <button class="btn btn-outline btn-sm" onclick="copyCurrentWarrantyCode()">📋 Copy S/N</button>
+        </div>
+        <button class="btn btn-success" onclick="searchWarranty(document.getElementById('war-search').value, true)">Kiểm tra</button>
+      </div>
+
+      <div id="war-results">
+        <div style="font-size:12px;color:var(--text-3);padding:4px 2px">💡 Nhập/bắn mã S/N vào ô trên để kiểm tra thông tin nhập/bán & thời hạn bảo hành tại cửa hàng. Mã S/N sẽ tự động được copy khi bạn bấm vào thẻ nhà phân phối để dán (Ctrl+V) ngay!</div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #93c5fd">
+        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px">Đối chiếu nhanh với 8 Nhà Phân Phối lớn tại Việt Nam:</div>
+        <div class="ext-check-grid">
+          ${DEFAULT_WARRANTY_SITES.map(s => `
+            <div class="ext-check-card" onclick="openWarrantySite('${s.url.replace(/'/g, "\'")}', '${s.name.replace(/'/g, "\'")}')">
+              <div style="min-width:0">
+                <div style="font-size:13px;font-weight:700;color:var(--blue-dark)">${s.name}</div>
+                <div style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.note || ''}</div>
               </div>
-            `).join('')}
-          </div>
+              <span class="badge badge-blue" style="flex-shrink:0">Check ↗</span>
+            </div>
+          `).join('')}
         </div>
       </div>
     </div>
+
   </div>`;
-  setTimeout(() => document.getElementById('war-search')?.focus(), 50);
+
+  renderWarrantySiteChips();
+  renderWarrantyTicketsTable();
+  setTimeout(() => document.getElementById('war-search')?.focus(), 60);
 }
+
+// ── QUẢN LÝ DANH SÁCH WEB CHECK BẢO HÀNH (FIREBASE: warrantySites) ──
+window.renderWarrantySiteChips = () => {
+  const wrap = document.getElementById('ws-chips-wrap');
+  if (!wrap) return;
+  const entries = getCustomWarrantySiteEntries();
+  if (!entries.length) {
+    wrap.innerHTML = `<span style="font-size:12px;color:var(--text-3)">Chưa có trang web tự thêm. Bấm <b>+ Thêm web check mới</b> để lưu lên Firebase dùng lâu dài.</span>`;
+    return;
+  }
+  wrap.innerHTML = entries.map(([key, s]) => `
+    <div class="warranty-site-chip" onclick="openWarrantySite('${(s.url||'').replace(/'/g, "\'")}', '${(s.name||'').replace(/'/g, "\'")}')" title="${(s.note || s.url || '').replace(/"/g, '&quot;')}">
+      <span>🔗 ${s.name}</span>
+      <button class="chip-act" onclick="event.stopPropagation();openWarrantySiteModal('${key}')" title="Sửa trang web">✏️</button>
+      <button class="chip-act del" onclick="event.stopPropagation();deleteWarrantySite('${key}')" title="Xóa trang web">🗑</button>
+    </div>
+  `).join('');
+};
+
+window.openWarrantySiteModal = (key = '') => {
+  const isEdit = !!key;
+  const data = isEdit ? (Array.isArray(customWarrantySites) ? customWarrantySites[Number(key)] : customWarrantySites[key]) : null;
+  document.getElementById('modal-ws-title').textContent = isEdit ? '✏️ Sửa web check bảo hành' : '🌐 Thêm web check bảo hành';
+  document.getElementById('ws-key').value = key;
+  document.getElementById('ws-name').value = data?.name || '';
+  document.getElementById('ws-url').value = data?.url || '';
+  document.getElementById('ws-note').value = data?.note || '';
+  document.getElementById('modal-warranty-site').classList.add('open');
+  setTimeout(() => document.getElementById('ws-name')?.focus(), 50);
+};
+
+window.saveWarrantySite = async () => {
+  const name = document.getElementById('ws-name').value.trim();
+  let url = document.getElementById('ws-url').value.trim();
+  const note = document.getElementById('ws-note').value.trim();
+  const existingKey = document.getElementById('ws-key').value;
+  if (!name || !url) {
+    toast('Vui lòng nhập đầy đủ Tên hãng/NCC và Đường dẫn URL', 'error');
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+  const key = existingKey || ('ws_' + Date.now().toString(36));
+  const payload = { id: key, name, url, note, updatedAt: Date.now() };
+  try {
+    if (Array.isArray(customWarrantySites)) {
+      const obj = {};
+      customWarrantySites.forEach((s, idx) => { if (s) obj[String(idx)] = s; });
+      obj[key] = payload;
+      await set(ref(db, 'warrantySites'), obj);
+      customWarrantySites = obj;
+    } else {
+      await set(ref(db, 'warrantySites/' + key), payload);
+      customWarrantySites = customWarrantySites || {};
+      customWarrantySites[key] = payload;
+    }
+    toast(existingKey ? 'Đã cập nhật web check bảo hành' : 'Đã lưu web check bảo hành lên Firebase', 'success');
+    closeModal('modal-warranty-site');
+    renderWarrantySiteChips();
+  } catch (e) {
+    toast('Lỗi lưu web check: ' + e.message, 'error');
+  }
+};
+
+window.deleteWarrantySite = async (key) => {
+  const s = Array.isArray(customWarrantySites) ? customWarrantySites[Number(key)] : customWarrantySites?.[key];
+  if (!confirm('Xóa trang tra cứu "' + (s?.name || '') + '" khỏi Firebase?')) return;
+  try {
+    if (Array.isArray(customWarrantySites)) {
+      const obj = {};
+      customWarrantySites.forEach((item, idx) => {
+        if (String(idx) !== String(key) && item) obj[String(idx)] = item;
+      });
+      await set(ref(db, 'warrantySites'), obj);
+      customWarrantySites = obj;
+    } else {
+      await remove(ref(db, 'warrantySites/' + key));
+      delete customWarrantySites[key];
+    }
+    toast('Đã xóa web check bảo hành', 'success');
+    renderWarrantySiteChips();
+  } catch (e) {
+    toast('Lỗi xóa web check: ' + e.message, 'error');
+  }
+};
+
+// ── QUẢN LÝ ĐƠN TIẾP NHẬN BẢO HÀNH (FIREBASE: warrantyTickets) ──
+window.renderWarrantyTicketsTable = () => {
+  const wrap = document.getElementById('wt-table-wrap');
+  if (!wrap) return;
+  const q = (document.getElementById('wt-search')?.value || '').toLowerCase().trim();
+  const stFilter = document.getElementById('wt-filter-status')?.value || wtFilterStatus || 'all';
+
+  let list = Object.entries(allWarrantyTickets || {}).filter(([k, t]) => {
+    if (!t) return false;
+    if (stFilter === 'active' && t.status === 'returned') return false;
+    if (stFilter !== 'all' && stFilter !== 'active' && t.status !== stFilter) return false;
+    if (q) {
+      const hay = `${t.customerName||''} ${t.phone||''} ${t.productName||''} ${t.sn||''} ${t.issue||''} ${t.note||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+  if (!list.length) {
+    wrap.innerHTML = `<div class="empty-state" style="padding:28px"><div class="icon">🛠️</div>Chưa có đơn bảo hành nào phù hợp</div>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Ngày nhận</th>
+        <th>Khách hàng</th>
+        <th>Sản phẩm / S/N</th>
+        <th>Tình trạng lỗi</th>
+        <th>Hẹn trả</th>
+        <th>Trạng thái</th>
+        <th style="text-align:center">Thao tác</th>
+      </tr></thead>
+      <tbody>
+        ${list.map(([k, t]) => {
+          const meta = WT_STATUS_META[t.status] || WT_STATUS_META.received;
+          return `
+          <tr>
+            <td style="font-size:12px;color:var(--text-3);white-space:nowrap">${fmtDate(t.createdAt)}</td>
+            <td>
+              <div style="font-weight:600">${t.customerName || 'Khách lẻ'}</div>
+              <div style="font-size:11px;color:var(--text-3)">${t.phone || '--'}</div>
+            </td>
+            <td>
+              <div style="font-weight:600">${t.productName || '--'}</div>
+              ${t.sn ? `<div class="mono" style="font-size:11px;color:var(--blue-dark)">S/N: ${t.sn}</div>` : ''}
+            </td>
+            <td style="font-size:12px;max-width:220px">
+              <div>${t.issue || '--'}</div>
+              ${t.note ? `<div style="font-size:11px;color:var(--text-3);margin-top:2px">📝 ${t.note}</div>` : ''}
+            </td>
+            <td style="font-size:12px;white-space:nowrap">${t.dueDate || '--'}</td>
+            <td><span class="badge ${meta.badge}">${meta.label}</span></td>
+            <td style="text-align:center;white-space:nowrap">
+              <button class="btn btn-outline btn-sm" onclick="openWarrantyTicketModal('${k}')" title="Sửa / cập nhật trạng thái">✏️</button>
+              <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteWarrantyTicket('${k}')" title="Xóa">🗑</button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+};
+
+window.openWarrantyTicketModal = (key = '') => {
+  const isEdit = !!key;
+  const t = isEdit ? allWarrantyTickets[key] : null;
+  document.getElementById('modal-wt-title').textContent = isEdit ? '✏️ Cập nhật đơn bảo hành' : '🔧 Tiếp nhận đơn bảo hành';
+  document.getElementById('wt-key').value = key;
+  document.getElementById('wt-customer').value = t?.customerName || '';
+  document.getElementById('wt-phone').value = t?.phone || '';
+  document.getElementById('wt-product').value = t?.productName || '';
+  document.getElementById('wt-sn').value = t?.sn || '';
+  document.getElementById('wt-issue').value = t?.issue || '';
+  document.getElementById('wt-status').value = t?.status || 'received';
+  document.getElementById('wt-due').value = t?.dueDate || '';
+  document.getElementById('wt-note').value = t?.note || '';
+  document.getElementById('modal-warranty-ticket').classList.add('open');
+  setTimeout(() => document.getElementById('wt-customer')?.focus(), 50);
+};
+
+window.saveWarrantyTicket = async () => {
+  const customerName = document.getElementById('wt-customer').value.trim();
+  const productName = document.getElementById('wt-product').value.trim();
+  if (!customerName || !productName) {
+    toast('Vui lòng nhập Tên khách hàng và Sản phẩm', 'error');
+    return;
+  }
+  const existingKey = document.getElementById('wt-key').value;
+  const now = Date.now();
+  const key = existingKey || ('wt_' + now.toString(36));
+  const prev = existingKey ? (allWarrantyTickets[existingKey] || {}) : {};
+  const record = {
+    ...prev,
+    customerName,
+    phone: document.getElementById('wt-phone').value.trim(),
+    productName,
+    sn: document.getElementById('wt-sn').value.trim(),
+    issue: document.getElementById('wt-issue').value.trim(),
+    status: document.getElementById('wt-status').value || 'received',
+    dueDate: document.getElementById('wt-due').value || '',
+    note: document.getElementById('wt-note').value.trim(),
+    createdAt: prev.createdAt || now,
+    updatedAt: now
+  };
+  await set(ref(db, 'warrantyTickets/' + key), record);
+  allWarrantyTickets[key] = record;
+  closeModal('modal-warranty-ticket');
+  toast(existingKey ? 'Đã cập nhật đơn bảo hành' : 'Đã tiếp nhận đơn bảo hành mới', 'success');
+  renderWarrantyTicketsTable();
+};
+
+window.deleteWarrantyTicket = async (key) => {
+  const t = allWarrantyTickets[key];
+  if (!confirm('Xóa đơn bảo hành của "' + (t?.customerName || '') + '"?')) return;
+  await remove(ref(db, 'warrantyTickets/' + key));
+  delete allWarrantyTickets[key];
+  toast('Đã xóa đơn bảo hành', 'success');
+  renderWarrantyTicketsTable();
+};
 
 window.copyCurrentWarrantyCode = async () => {
   const val = (document.getElementById('war-search')?.value || '').trim();
   if (!val) { toast('Chưa có mã Serial để copy', 'error'); return; }
   try {
     await navigator.clipboard.writeText(val);
-    toast('Đã copy mã: ' + val, 'success');
+    toast('Đã copy mã S/N: ' + val, 'success');
   } catch (e) {
     toast('Không tự copy được, hãy bôi đen mã để copy', 'error');
   }
@@ -4000,75 +4378,53 @@ window.openWarrantySite = async (url, siteName) => {
   window.open(url, '_blank', 'noopener');
 };
 
-window.openAllWarrantySites = async () => {
+window.openAllDefaultDistributors = async () => {
   const val = (document.getElementById('war-search')?.value || '').trim();
   if (val) {
     try { await navigator.clipboard.writeText(val); } catch (e) {}
   }
-  const sites = getAllWarrantySites();
-  sites.forEach(s => window.open(s.url, '_blank', 'noopener'));
-  toast('Đã mở ' + sites.length + ' trang tra cứu' + (val ? ' (đã copy S/N: ' + val + ')' : ''), 'success');
-};
-
-window.addCustomWarrantySite = async () => {
-  const name = prompt('Tên cửa hàng / hãng bảo hành (VD: Phong Vũ, Asus...):');
-  if (!name || !name.trim()) return;
-  const url = prompt('Dán đường link trang tra cứu bảo hành (https://...):');
-  if (!url || !url.trim()) return;
-  const custom = Array.isArray(customWarrantySites) ? [...customWarrantySites] : Object.values(customWarrantySites || {});
-  custom.push({ id: 'custom_' + Date.now(), name: name.trim(), url: url.trim(), note: 'Trang bổ sung' });
-  await set(ref(db, 'warrantySites'), custom);
-  customWarrantySites = custom;
-  toast('Đã thêm trang tra cứu ' + name.trim(), 'success');
-  renderWarranty(document.getElementById('main-content'));
-};
-
-window.removeCustomWarrantySite = async (customIdx) => {
-  if (!confirm('Xóa trang tra cứu này?')) return;
-  const custom = Array.isArray(customWarrantySites) ? [...customWarrantySites] : Object.values(customWarrantySites || {});
-  custom.splice(customIdx, 1);
-  await set(ref(db, 'warrantySites'), custom);
-  customWarrantySites = custom;
-  toast('Đã xóa trang tra cứu', 'success');
-  renderWarranty(document.getElementById('main-content'));
+  DEFAULT_WARRANTY_SITES.forEach(s => window.open(s.url, '_blank', 'noopener'));
+  toast('Đã mở 8 trang tra cứu NPP' + (val ? ' (đã copy S/N: ' + val + ')' : ''), 'success');
 };
 
 window.searchWarranty = (q, fromEnter = false) => {
   const el = document.getElementById('war-results'); if (!el) return;
   const raw = (q || '').trim();
-  if (!raw) { el.innerHTML = ''; return; }
+  if (!raw) {
+    el.innerHTML = `<div style="font-size:12px;color:var(--text-3);padding:4px 2px">💡 Nhập/bắn mã S/N vào ô trên để kiểm tra thông tin nhập/bán & thời hạn bảo hành tại cửa hàng. Mã S/N sẽ tự động được copy khi bạn bấm vào thẻ nhà phân phối để dán (Ctrl+V) ngay!</div>`;
+    return;
+  }
   const ql = raw.toLowerCase();
 
   if (fromEnter) {
     navigator.clipboard?.writeText(raw).catch(()=>{});
   }
 
-  // 1. Search in tracked Serials (allSerials)
   const snMatches = Object.values(allSerials).filter(s => s && (
     (s.sn || '').toLowerCase().includes(ql) ||
     (s.barcode || '').toLowerCase().includes(ql) ||
     (s.productName || '').toLowerCase().includes(ql)
   )).slice(0, 15);
 
-  // 2. Also scan past orders / importReceipts in case serial was noted in order note
-  const orderMatches = Object.entries(allOrders).filter(([k, o]) => o && (
-    (o.note || '').toLowerCase().includes(ql) ||
-    (o.items || []).some(it => (it.serials || []).some(sn => sn.toLowerCase().includes(ql)))
+  const ticketMatches = Object.entries(allWarrantyTickets || {}).filter(([, t]) => t && (
+    (t.sn || '').toLowerCase().includes(ql) ||
+    (t.productName || '').toLowerCase().includes(ql) ||
+    (t.customerName || '').toLowerCase().includes(ql)
   )).slice(0, 10);
 
-  // 3. Product catalog match (by barcode, code, or name)
   const prodMatches = Object.entries(allProducts).filter(([k, p]) => p && p.name && (
     (p.barcode || '').toLowerCase().includes(ql) ||
     (p.code || '').toLowerCase().includes(ql) ||
     p.name.toLowerCase().includes(ql)
-  )).slice(0, 15);
+  )).slice(0, 10);
 
   let htmlOut = '';
 
   if (snMatches.length) {
     htmlOut += `
-      <div style="margin-bottom:14px">
+      <div class="war-checker-result">
         <div style="font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:6px">🏷️ Kết quả khớp mã Serial (S/N) trong hệ thống An Thái:</div>
+        <div class="table-scroll">
         <table style="width:100%;border:1px solid var(--border);border-radius:8px;overflow:hidden">
           <thead><tr>
             <th>Serial (S/N)</th>
@@ -4110,32 +4466,50 @@ window.searchWarranty = (q, fromEnter = false) => {
             }).join('')}
           </tbody>
         </table>
+        </div>
+      </div>`;
+  }
+
+  if (ticketMatches.length) {
+    htmlOut += `
+      <div class="war-checker-result">
+        <div style="font-size:12px;font-weight:700;color:var(--orange);margin-bottom:6px">🛠️ Đơn bảo hành tại cửa hàng khớp mã "${raw}":</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${ticketMatches.map(([tk, t]) => {
+            const meta = WT_STATUS_META[t.status] || WT_STATUS_META.received;
+            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:6px 10px;background:var(--bg);border-radius:6px">
+              <span><b>${t.productName}</b> (${t.sn || '--'}) · Khách: ${t.customerName}</span>
+              <span class="badge ${meta.badge}">${meta.label}</span>
+            </div>`;
+          }).join('')}
+        </div>
       </div>`;
   }
 
   if (prodMatches.length) {
     htmlOut += `
-      <div>
-        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">📦 Thông tin linh kiện & thời hạn bảo hành chuẩn trong kho:</div>
+      <div class="war-checker-result">
+        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">📦 Thông tin sản phẩm & thời hạn bảo hành chuẩn trong kho:</div>
+        <div class="table-scroll">
         <table style="width:100%;border:1px solid var(--border);border-radius:8px;overflow:hidden">
-          <thead><tr><th>Mã vạch / SKU</th><th>Sản phẩm</th><th>NCC gần nhất</th><th>Bảo hành</th><th style="text-align:center">Tồn</th><th style="text-align:right">Giá bán</th></tr></thead>
+          <thead><tr><th>Mã vạch / SKU</th><th>Sản phẩm</th><th>Bảo hành</th><th style="text-align:center">Tồn</th><th style="text-align:right">Giá bán</th></tr></thead>
           <tbody>${prodMatches.map(([k, p]) => `
             <tr onclick="editProduct('${k}')" style="cursor:pointer">
               <td class="mono" style="font-size:12px">${p.barcode || '--'}</td>
               <td style="font-weight:600">${p.name}</td>
-              <td style="font-size:12px;color:var(--text-2)">${p.distributor || '--'}</td>
               <td>${p.warranty ? `<span class="badge badge-blue">${p.warranty}</span>` : '<span class="text-muted">--</span>'}</td>
               <td style="text-align:center">${p.stock || 0}</td>
               <td style="text-align:right" class="price-tag">${fmt(p.price)}</td>
             </tr>`).join('')}
           </tbody>
         </table>
+        </div>
       </div>`;
   }
 
-  if (!snMatches.length && !prodMatches.length) {
-    htmlOut = `<div style="padding:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;color:#9a3412">
-      ⚠️ Chưa tìm thấy mã <b>"${raw}"</b> trong dữ liệu nội bộ của Máy tính An Thái. Bạn có thể bấm chọn các trang web bên dưới để đối chiếu nguồn gốc bên ngoài!
+  if (!snMatches.length && !ticketMatches.length && !prodMatches.length) {
+    htmlOut = `<div style="margin-top:10px;padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;color:#9a3412">
+      ⚠️ Chưa tìm thấy mã <b>"${raw}"</b> trong dữ liệu nội bộ của Máy tính An Thái. Bấm vào một trong 8 nhà phân phối bên dưới để đối chiếu ngay (mã S/N sẽ được tự động copy)!
     </div>`;
   }
 
