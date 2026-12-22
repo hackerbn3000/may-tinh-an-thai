@@ -4023,7 +4023,7 @@ function renderWarranty(content, actions) {
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <div>
           <div style="font-size:13px;font-weight:700;color:var(--text)">🌐 Danh sách Nhà phân phối & Web Check Bảo Hành (bạn tự sửa link được)</div>
-          <div style="font-size:11px;color:var(--text-3);margin-top:2px">Mẹo: nếu link hỗ trợ tham số S/N, có thể đặt <code>{SN}</code> vào URL (VD: <code>https://site.com/bh?sn={SN}</code>). Proxy: <span class="mono">${WARRANTY_PROXY_URL}</span></div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:2px">Bấm vào từng thẻ để tự động copy S/N (nếu đang nhập) và mở web. Mẹo: nếu link hỗ trợ tham số S/N, có thể đặt <code>{SN}</code> vào URL (VD: <code>https://site.com/bh?sn={SN}</code>).</div>
         </div>
         <div class="flex-gap">
           <button class="btn btn-outline btn-sm" onclick="resetWarrantySitesToDefault()">↺ Khôi phục mặc định</button>
@@ -4033,16 +4033,12 @@ function renderWarranty(content, actions) {
       <div id="ws-chips-wrap" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
     </div>
 
-    <!-- PHẦN 2: WARRANTY CHECKER (TRA CỨU ĐỒNG THỜI S/N & MÃ HÀNG) -->
+    <!-- PHẦN 2: WARRANTY CHECKER (TRA CỨU NỘI BỘ S/N & MÃ HÀNG) -->
     <div class="war-checker-box" style="margin-bottom:18px">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
         <div>
-          <div style="font-size:15px;font-weight:700;color:var(--blue-dark)">🔍 Phần 2: Warranty Checker — Tra cứu đồng thời S/N & Mã hàng</div>
-          <div style="font-size:12px;color:var(--text-2);margin-top:2px">Kiểm tra song song dữ liệu An Thái (S/N + mã hàng), quét qua Cloudflare Worker Proxy và mở nhanh các NPP</div>
-        </div>
-        <div class="flex-gap">
-          <button class="btn btn-primary btn-sm" onclick="runProxyWarrantyCheckAll()">⚡ Check qua Proxy (cùng lúc)</button>
-          <button class="btn btn-outline btn-sm" onclick="openAllDefaultDistributors()">🚀 Mở tất cả tab NPP</button>
+          <div style="font-size:15px;font-weight:700;color:var(--blue-dark)">🔍 Phần 2: Warranty Checker — Tra cứu bảo hành nội bộ An Thái</div>
+          <div style="font-size:12px;color:var(--text-2);margin-top:2px">Nhập hoặc bắn S/N / mã hàng để kiểm tra lịch sử nội bộ An Thái; khi cần đối chiếu bên ngoài hãy tự bấm vào các web bạn đã thêm bên trên</div>
         </div>
       </div>
 
@@ -4051,22 +4047,13 @@ function renderWarranty(content, actions) {
           <span style="font-size:18px">📟</span>
           <input type="text" id="war-search" placeholder="Nhập/bắn S/N hoặc mã hàng (hỗ trợ nhiều mã cách nhau dấu phẩy/xuống dòng)..." autofocus
             oninput="searchWarranty(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();checkWarrantySimultaneous(true);}">
+            onkeydown="if(event.key==='Enter'){event.preventDefault();searchWarranty(this.value, true);}">
           <button class="btn btn-outline btn-sm" onclick="copyCurrentWarrantyCode()">📋 Copy S/N</button>
         </div>
-        <button class="btn btn-success" onclick="checkWarrantySimultaneous(true)">⚡ Kiểm tra đồng thời</button>
+        <button class="btn btn-success" onclick="searchWarranty(document.getElementById('war-search').value, true)">🔍 Kiểm tra</button>
       </div>
 
       <div id="war-result"></div>
-      <div id="war-proxy-results"></div>
-
-      <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #93c5fd">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-          <div style="font-size:12px;font-weight:700;color:var(--text-2)">Đối chiếu nhanh với các Nhà Phân Phối & Web đã cấu hình:</div>
-          <span style="font-size:11px;color:var(--text-3)">Bấm thẻ để copy mã & mở tab · Bấm ✏️ để sửa link</span>
-        </div>
-        <div class="ext-check-grid" id="war-ext-grid"></div>
-      </div>
     </div>
 
     <!-- PHẦN 1: QUẢN LÝ ĐƠN BẢO HÀNH (FIREBASE: warrantyTickets) -->
@@ -4427,7 +4414,7 @@ window.searchWarranty = (q, showToastIfEmpty = false) => {
     html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div>
         <div style="font-weight:700;color:var(--orange)">Chưa tìm thấy mã "${raw}" trong dữ liệu nội bộ An Thái</div>
-        <div style="font-size:12px;color:var(--text-3)">Bạn có thể bấm <b>⚡ Check qua Proxy (cùng lúc)</b> hoặc tạo đơn tiếp nhận bảo hành mới.</div>
+        <div style="font-size:12px;color:var(--text-3)">Bạn có thể tự bấm vào các web đã thêm bên trên để đối chiếu, hoặc tạo đơn tiếp nhận bảo hành mới.</div>
       </div>
       <button class="btn btn-primary btn-sm" onclick="openWarrantyTicketModal('', '${raw.replace(/'/g, "\\'")}')">+ Tạo đơn BH với mã này</button>
     </div>`;
