@@ -465,6 +465,19 @@
     background:linear-gradient(135deg, #f8fbff 0%, #eef4fc 100%);
     border:1.5px solid #bfdbfe; border-radius:12px; padding:18px;
   }
+  .proxy-result-grid {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px; margin-top:10px;
+  }
+  .proxy-result-card {
+    background:#f8fafc; border:1px solid var(--border); border-radius:9px; padding:10px 12px; font-size:12px;
+  }
+  .proxy-result-card.ok { border-color:#86efac; background:#f0fdf4; }
+  .proxy-result-card.warn { border-color:#fed7aa; background:#fff7ed; }
+  .proxy-result-card.err { border-color:#fecaca; background:#fef2f2; }
+  .proxy-snippet {
+    margin-top:6px; font-size:11px; color:var(--text-2); max-height:66px; overflow-y:auto;
+    background:#fff; border:1px solid var(--border); border-radius:6px; padding:6px 8px; line-height:1.4;
+  }
   .war-checker-result {
     margin-top:14px; background:#fff; border:1px solid var(--border);
     border-radius:10px; padding:14px;
@@ -503,40 +516,40 @@
     </div>
     <nav class="sidebar-nav">
       <div class="nav-section">Tổng quan</div>
-      <button class="nav-item active" onclick="navigate(&#39;dashboard&#39;)">
+      <button class="nav-item active" onclick="navigate('dashboard')">
         <span class="icon">📊</span> Tổng quan
       </button>
       <div class="nav-section">Bán hàng</div>
-      <button class="nav-item" onclick="navigate(&#39;sell&#39;)">
+      <button class="nav-item" onclick="navigate('sell')">
         <span class="icon">🛒</span> Bán hàng
       </button>
-      <button class="nav-item" onclick="navigate(&#39;orders&#39;)">
+      <button class="nav-item" onclick="navigate('orders')">
         <span class="icon">📋</span> Lịch sử đơn
       </button>
-      <button class="nav-item" onclick="navigate(&#39;import_history&#39;)">
+      <button class="nav-item" onclick="navigate('import_history')">
         <span class="icon">📜</span> Lịch sử nhập hàng
       </button>
-      <button class="nav-item" onclick="navigate(&#39;returns&#39;)">
+      <button class="nav-item" onclick="navigate('returns')">
         <span class="icon">↩️</span> Lịch sử trả hàng
       </button>
       <div class="nav-section">Kho hàng</div>
-      <button class="nav-item" onclick="navigate(&#39;inventory&#39;)">
+      <button class="nav-item" onclick="navigate('inventory')">
         <span class="icon">📦</span> Tồn kho
       </button>
-      <button class="nav-item" onclick="navigate(&#39;import&#39;)">
+      <button class="nav-item" onclick="navigate('import')">
         <span class="icon">⬇️</span> Nhập hàng
       </button>
-      <button class="nav-item" onclick="navigate(&#39;catalog&#39;)">
+      <button class="nav-item" onclick="navigate('catalog')">
         <span class="icon">🏷️</span> Danh sách hàng hóa
       </button>
       <div class="nav-section">Danh mục</div>
-      <button class="nav-item" onclick="navigate(&#39;customers&#39;)">
+      <button class="nav-item" onclick="navigate('customers')">
         <span class="icon">👥</span> Khách hàng
       </button>
-      <button class="nav-item" onclick="navigate(&#39;suppliers&#39;)">
+      <button class="nav-item" onclick="navigate('suppliers')">
         <span class="icon">🏭</span> Nhà cung cấp
       </button>
-      <button class="nav-item" onclick="navigate(&#39;warranty&#39;)">
+      <button class="nav-item" onclick="navigate('warranty')">
         <span class="icon">🔧</span> Bảo hành
       </button>
     </nav>
@@ -547,7 +560,7 @@
         <button onclick="exportBackupJSON()" title="Tải bản sao lưu dữ liệu (.json)" style="background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:11px;padding:3px 7px;border-radius:5px;cursor:pointer">💾 Sao lưu</button>
       </div>
       <div class="user-info">
-        <img id="user-avatar" class="user-avatar" src="" onerror="this.style.display=&#39;none&#39;" alt="" style="display: none;">
+        <img id="user-avatar" class="user-avatar" src="" onerror="this.style.display='none'" alt="" style="display: none;">
         <span id="user-name" class="user-name">Đang tải...</span>
         <button class="btn-logout" onclick="signOut()" title="Đăng xuất">⏻</button>
       </div>
@@ -575,7 +588,7 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="modal-product-title">Thêm sản phẩm</h3>
-      <button class="btn-close" onclick="closeModal(&#39;modal-product&#39;)">×</button>
+      <button class="btn-close" onclick="closeModal('modal-product')">×</button>
     </div>
     <div class="modal-body">
       <div class="form-group"><label>Tên sản phẩm *</label><input type="text" id="p-name" placeholder="Nhập tên sản phẩm"></div>
@@ -611,7 +624,7 @@
       <div id="p-history"></div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline" onclick="closeModal(&#39;modal-product&#39;)">Hủy</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-product')">Hủy</button>
       <button class="btn btn-primary" onclick="saveProduct()">💾 Lưu</button>
     </div>
   </div>
@@ -622,7 +635,7 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="modal-customer-title">Thêm khách hàng</h3>
-      <button class="btn-close" onclick="closeModal(&#39;modal-customer&#39;)">×</button>
+      <button class="btn-close" onclick="closeModal('modal-customer')">×</button>
     </div>
     <div class="modal-body">
       <div class="form-group"><label>Tên khách hàng *</label><input type="text" id="c-name" placeholder="Nhập tên khách hàng"></div>
@@ -631,7 +644,7 @@
       <input type="hidden" id="c-key">
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline" onclick="closeModal(&#39;modal-customer&#39;)">Hủy</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-customer')">Hủy</button>
       <button class="btn btn-primary" onclick="saveCustomer()">💾 Lưu</button>
     </div>
   </div>
@@ -671,7 +684,7 @@
   <div class="modal" style="max-width:600px;">
     <div class="modal-header">
       <h3>Chi tiết đơn hàng</h3>
-      <button class="btn-close" onclick="closeModal(&#39;modal-order&#39;)">×</button>
+      <button class="btn-close" onclick="closeModal('modal-order')">×</button>
     </div>
     <div class="modal-body" id="modal-order-body"></div>
     <div class="modal-footer">
@@ -732,7 +745,6 @@
   </div>
 </div>
 
-
 <!-- MODAL TIẾP NHẬN / SỬA ĐƠN BẢO HÀNH -->
 <div class="modal-overlay" id="modal-warranty-ticket">
   <div class="modal" style="max-width:560px;">
@@ -774,14 +786,14 @@
 
 <!-- MODAL THÊM / SỬA WEB CHECK BẢO HÀNH -->
 <div class="modal-overlay" id="modal-warranty-site">
-  <div class="modal" style="max-width:440px;">
+  <div class="modal" style="max-width:460px;">
     <div class="modal-header">
       <h3 id="modal-ws-title">🌐 Thêm web check bảo hành</h3>
       <button class="btn-close" onclick="closeModal('modal-warranty-site')">×</button>
     </div>
     <div class="modal-body">
       <div class="form-group"><label>Tên hãng / Nhà phân phối *</label><input type="text" id="ws-name" placeholder="VD: Mai Hoàng, Asus, Phong Vũ..."></div>
-      <div class="form-group"><label>Đường dẫn URL tra cứu *</label><input type="text" id="ws-url" placeholder="https://..."></div>
+      <div class="form-group"><label>Đường dẫn URL tra cứu *</label><input type="text" id="ws-url" placeholder="https://... (có thể dùng {SN})"></div>
       <div class="form-group"><label>Ghi chú ngắn (tùy chọn)</label><input type="text" id="ws-note" placeholder="VD: Check BH linh kiện MSI, G.Skill..."></div>
       <input type="hidden" id="ws-key">
     </div>
@@ -795,7 +807,7 @@
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, get, set, push, update, remove, onValue, query, orderByChild }
+import { getDatabase, ref, get, set, push, update, remove, onValue }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut as fbSignOut }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -815,6 +827,19 @@ const db = getDatabase(fbApp);
 const auth = getAuth(fbApp);
 const provider = new GoogleAuthProvider();
 
+// ── WORKER PROXY & DEFAULT WARRANTY SITES ──
+const WARRANTY_PROXY_URL = 'https://an-thai-warranty-proxy.hackerbn3000.workers.dev/';
+const DEFAULT_WARRANTY_SITES = [
+  { id: 'maihoang', name: 'Mai Hoàng', url: 'https://maihoang.com.vn/tra-cuu-bao-hanh', note: 'MSI, G.Skill, Corsair, Cooler Master...' },
+  { id: 'thuylinh', name: 'Thủy Linh', url: 'https://thuylinh.vn/tra-cuu-bao-hanh', note: 'ASUS, Gigabyte, Intel, Kingston...' },
+  { id: 'spc', name: 'Vĩnh Xuân – SPC', url: 'https://spc.com.vn/tra-cuu-bao-hanh', note: 'ASUS, Seagate, Logitech, WD...' },
+  { id: 'vietson', name: 'Viết Sơn', url: 'https://vietson.com.vn/tra-cuu-bao-hanh', note: 'Intel, Gigabyte, Cooler Master...' },
+  { id: 'vienson', name: 'Viễn Sơn', url: 'https://microstar.vn/tra-cuu-bao-hanh', note: 'Gigabyte, WD, Kingmax, MSI...' },
+  { id: 'vinago', name: 'Vinago', url: 'https://vinagoco.vn/tra-cuu-bao-hanh', note: 'Màn hình, linh kiện, Android Box...' },
+  { id: 'digiworld', name: 'Digiworld', url: 'https://digiworld.com.vn/tra-cuu-bao-hanh', note: 'Laptop, Dell, HP, Xiaomi, linh kiện...' },
+  { id: 'linaco', name: 'Linaco', url: 'https://linaco.vn/tra-cuu-bao-hanh', note: 'Phụ kiện, thiết bị mạng, linh kiện...' }
+];
+
 // ── STATE ──
 let currentPage = 'dashboard';
 let allProducts = {};
@@ -826,16 +851,6 @@ let allReturns = {};
 let allSerials = {};
 let allWarrantyTickets = {};
 let customWarrantySites = {};
-const DEFAULT_WARRANTY_SITES = [
-  { id: 'maihoang', name: 'Mai Hoàng', url: 'https://maihoang.com.vn/tra-cuu-bao-hanh', note: 'MSI, G.Skill, Corsair, Cooler Master...' },
-  { id: 'thuylinh', name: 'Thủy Linh', url: 'https://thuylinh.vn/tra-cuu-bao-hanh', note: 'ASUS, Gigabyte, Intel, Kingston...' },
-  { id: 'spc', name: 'Vĩnh Xuân – SPC', url: 'https://spc.com.vn/tra-cuu-bao-hanh', note: 'ASUS, Seagate, Logitech, WD...' },
-  { id: 'vietson', name: 'Viết Sơn', url: 'https://vietson.com.vn/tra-cuu-bao-hanh', note: 'Intel, Gigabyte, Cooler Master...' },
-  { id: 'vienson', name: 'Viễn Sơn', url: 'https://microstar.vn/tra-cuu-bao-hanh', note: 'Gigabyte, WD, Kingmax, MSI...' },
-  { id: 'vinago', name: 'Vinago', url: 'https://vinagoco.vn/tra-cuu-bao-hanh', note: 'Màn hình, linh kiện, Android Box...' },
-  { id: 'digiworld', name: 'Digiworld', url: 'https://digiworld.com.vn/tra-cuu-bao-hanh', note: 'Laptop, Dell, HP, Xiaomi, linh kiện...' },
-  { id: 'linaco', name: 'Linaco', url: 'https://linaco.vn/tra-cuu-bao-hanh', note: 'Phụ kiện, thiết bị mạng, linh kiện...' }
-];
 let cart = [];
 let selectedCustomer = null;
 let editingOrderKey = null;
@@ -1012,13 +1027,11 @@ function findByScanCode(code) {
   const q = (code||'').trim();
   if (!q) return null;
   const ql = q.toLowerCase();
-  // 1. Exact Serial Number match in allSerials
   const snEntry = Object.entries(allSerials).find(([k,s]) => s && (s.sn||'').toLowerCase() === ql);
   if (snEntry) {
     const snObj = snEntry[1];
     return { type: 'serial', snKey: snEntry[0], serial: snObj, productKey: snObj.productKey, product: allProducts[snObj.productKey] || null };
   }
-  // 2. Exact Barcode or Product Code match in allProducts
   const prodEntry = Object.entries(allProducts).find(([k,p]) => p && p.name && (
     (p.barcode||'').toLowerCase() === ql ||
     (p.code||'').toLowerCase() === ql ||
@@ -1029,7 +1042,6 @@ function findByScanCode(code) {
   }
   return null;
 }
-
 
 // ── QUẢN LÝ CẬP NHẬT SERIAL NUMBER (SN) CHO SẢN PHẨM ──
 window._editingSnList = [];
@@ -1659,7 +1671,6 @@ window.invSortBy = (col) => {
   invPage = 1; filterInventory();
 };
 
-
 function fillGroupSelect(selected='') {
   const sel = document.getElementById('p-group'); if(!sel) return;
   const names = new Set(Object.values(allGroups).map(g=>g.name).filter(Boolean));
@@ -1704,7 +1715,6 @@ window.editProduct = (key) => {
   fillGroupSelect(p.group||p.category||'');
   document.getElementById('p-key').value = key;
 
-  // Lịch sử sản phẩm
   const salesRows = Object.values(allOrders)
     .filter(o => (o.items||[]).some(i => i.key === key))
     .sort((a,b) => (b.createdAt||0) - (a.createdAt||0))
@@ -1902,7 +1912,6 @@ window.handleSellScan = (e) => {
     searchProducts('');
     return;
   }
-  // If only 1 result in current search list, auto-add it on Enter
   const grp = document.getElementById('sell-group')?.value||'';
   const ql = raw.toLowerCase();
   const matches = Object.entries(allProducts).filter(([k,p]) => p && p.name && (!grp || (p.group||p.category||'')===grp) && (
@@ -1921,7 +1930,6 @@ window.handleSellScan = (e) => {
 window.searchProducts = (q) => {
   const grp = document.getElementById('sell-group')?.value||'';
   q = q.toLowerCase().trim();
-  // Check if q matches a serial number in stock
   const snHit = q ? Object.values(allSerials).find(s => s && (s.sn||'').toLowerCase().includes(q)) : null;
   const results = Object.entries(allProducts).filter(([k,p]) => {
     if (!p.name) return false;
@@ -2399,7 +2407,7 @@ document.addEventListener('keydown', function(e) {
     cancelEditImport();
     return;
   }
-  var ids = ['modal-order','modal-product','modal-customer','modal-supplier','modal-return'];
+  var ids = ['modal-order','modal-product','modal-customer','modal-supplier','modal-return','modal-sn','modal-warranty-ticket','modal-warranty-site'];
   for (var i = 0; i < ids.length; i++) {
     var el = document.getElementById(ids[i]);
     if (el && el.classList.contains('open')) { el.classList.remove('open'); break; }
@@ -2837,8 +2845,8 @@ window.deleteSupplier = async (key,name) => {
 };
 
 // ── IMPORT ──
-let importViewMode = 'create'; // 'create' | 'history'
-let impHistPeriod = 'month'; // 'week' | 'month' | 'all' | 'custom'
+let importViewMode = 'create';
+let impHistPeriod = 'month';
 let impHistCustomFrom = '';
 let impHistCustomTo = '';
 let impHistPage = 1; const impHistPerPage = 30;
@@ -2882,15 +2890,9 @@ function renderImportCreate(content, actions) {
       <button class="btn btn-outline" onclick="navigate('import_history')">📜 Lịch sử nhập hàng</button>
       <button class="btn btn-primary" onclick="createImportReceipt()">✅ Lưu phiếu nhập</button>
     </div>`;
-  const suppOptions = [
-    ...Object.entries(allSuppliers).map(([k,s])=>`<option value="supp_${k}">[NCC] ${s.name}</option>`),
-    ...Object.entries(allCustomers).filter(([k,c])=>c.name).map(([k,c])=>`<option value="cust_${k}">[KH] ${c.name}${c.phone?' · '+c.phone:''}</option>`)
-  ].join('');
   content.innerHTML = `
   <div class="import-layout">
-
     <div style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-width:0">
-
       <div class="table-wrap" style="flex-shrink:0">
         <div class="table-header">
           <span class="table-title">🔍 Tìm sản phẩm</span>
@@ -2938,7 +2940,6 @@ function renderImportCreate(content, actions) {
           </tbody>
         </table>
       </div>
-
     </div>
 
     <div class="table-wrap" style="display:flex;flex-direction:column;height:100%;overflow:hidden">
@@ -2971,7 +2972,6 @@ function renderImportCreate(content, actions) {
         </div>
       </div>
     </div>
-
   </div>`;
 }
 
@@ -3532,12 +3532,14 @@ window.saveEditImport = async function() {
   if (currentPage === 'import') renderImportPage(document.getElementById('main-content'), document.getElementById('topbar-actions'));
   else if (currentPage === 'import_history') filterImportHistory();
 };
+
+// ── CATALOG ──
 let catalogView = 'list';
 let catalogPage = 1; const catalogPerPage = 48;
 let catalogSelectedGroup = '';
 let allGroups = {};
 let catSortField = 'name';
-let catSortDir = 1; // 1 = tăng dần (↑ / A->Z), -1 = giảm dần (↓ / nhiều nhất)
+let catSortDir = 1;
 let selectedCatalogKeys = new Set();
 
 const DEFAULT_GROUPS = ['CPU','RAM','Mainboard','VGA','SSD','HDD','Nguồn','Case','Màn hình','Bàn Phím','Chuột','Tai Nghe','LAPTOP','Phụ Kiện','Hàng mới nhập'];
@@ -3586,447 +3588,300 @@ function renderCatalog(content, actions) {
         <button class="view-btn" id="vbtn-grid" onclick="setCatalogView('grid')" title="Dạng lưới">⊞</button>
         <button class="view-btn active" id="vbtn-list" onclick="setCatalogView('list')" title="Dạng danh sách">☰</button>
       </div>
-      <button class="btn btn-primary" onclick="openAddProduct()">+ Thêm sản phẩm mới</button>
+      <button class="btn btn-outline btn-sm" onclick="openGroupModal('add')">+ Nhóm mới</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddProduct()">+ Thêm SP</button>
     </div>`;
 
   content.innerHTML = `
-    <div class="catalog-layout">
-      <div class="table-wrap" style="display:flex;flex-direction:column;align-self:start;position:sticky;top:0">
-        <div class="table-header" style="padding:12px 14px">
-          <span class="table-title" style="font-size:13px">🏷️ Nhóm hàng</span>
-          <button class="btn btn-primary btn-sm" onclick="openAddGroup()" title="Thêm nhóm mới" style="padding:4px 9px;font-size:12px">+</button>
-        </div>
-        <div id="cat-group-list" style="overflow-y:auto;max-height:calc(100vh - 160px)"></div>
+  <div class="catalog-layout">
+    <div class="table-wrap" style="height:fit-content;position:sticky;top:0">
+      <div class="table-header" style="padding:11px 14px"><span class="table-title" style="font-size:13px">📂 Nhóm hàng</span></div>
+      <div id="cat-group-list" style="max-height:calc(100vh - 140px);overflow-y:auto"></div>
+    </div>
+    <div style="min-width:0">
+      <div id="cat-bulk-bar" style="display:none;background:var(--blue-light);border:1px solid #93c5fd;border-radius:10px;padding:10px 16px;margin-bottom:12px;align-items:center;gap:12px;flex-wrap:wrap">
+        <span style="font-size:13px;font-weight:700;color:var(--blue-dark)" id="cat-bulk-count">Đã chọn 0 sản phẩm</span>
+        <select id="cat-bulk-group" style="font-size:13px;padding:5px 10px;border-radius:7px;border:1.5px solid var(--blue)">
+          <option value="">-- Chọn nhóm chuyển đến --</option>
+          ${getGroupList().map(([k,g])=>`<option value="${(g.name||'').replace(/"/g,'&quot;')}">${g.name}</option>`).join('')}
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="bulkMoveGroup()">📦 Chuyển nhóm</button>
+        <button class="btn btn-outline btn-sm" onclick="clearCatalogSelection()">Bỏ chọn</button>
       </div>
-      <div id="cat-wrap"></div>
-    </div>`;
+      <div id="cat-summary" style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap"></div>
+      <div class="table-wrap">
+        <div class="table-header">
+          <span class="table-title" id="cat-title">Tất cả hàng hóa</span>
+          <span class="text-muted" style="font-size:12px" id="cat-count"></span>
+        </div>
+        <div id="cat-body"></div>
+        <div class="pagination" id="cat-pagination"></div>
+      </div>
+    </div>
+  </div>`;
 
-  loadGroups().then(() => { renderGroupSidebar(); filterCatalog(); });
+  const sel = document.getElementById('cat-sort');
+  if (sel) sel.value = catSortField + '_' + catSortDir;
+  renderGroupSidebar();
+  filterCatalog();
 }
 
 function renderGroupSidebar() {
   const el = document.getElementById('cat-group-list'); if(!el) return;
   const groups = getGroupList();
+  const totalAll = Object.values(allProducts).filter(p=>p.name).length;
   const countMap = {};
-  const valMap = {};
-  let totalAll = 0;
-  let totalAllVal = 0;
-  Object.values(allProducts).forEach(p => {
-    if(!p.name) return;
-    totalAll += 1;
-    const stockVal = (p.avgPrice || p.importPrice || 0) * (p.stock || 0);
-    totalAllVal += stockVal;
-    const g = p.group || p.category || '';
-    if(g) {
-      countMap[g] = (countMap[g]||0) + 1;
-      valMap[g] = (valMap[g]||0) + stockVal;
-    }
+  Object.values(allProducts).forEach(p=>{ if(p.name){ const g=p.group||p.category||''; countMap[g]=(countMap[g]||0)+1; }});
+
+  let html = `<div onclick="selectCatalogGroup('')" style="padding:9px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13px;border-bottom:1px solid var(--border);background:${catalogSelectedGroup===''?'var(--blue-light)':''};color:${catalogSelectedGroup===''?'var(--blue-dark)':'var(--text)'};font-weight:${catalogSelectedGroup===''?700:500}">
+    <span>📁 Tất cả</span><span class="badge badge-blue">${fmtN(totalAll)}</span></div>`;
+
+  groups.forEach(([k,g])=>{
+    const name = g.name||'';
+    const active = catalogSelectedGroup === name;
+    html += `<div onclick="selectCatalogGroup('${name.replace(/'/g,"\\'")}')" style="padding:9px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13px;border-bottom:1px solid var(--border);background:${active?'var(--blue-light)':''};color:${active?'var(--blue-dark)':'var(--text)'};font-weight:${active?700:500};gap:6px">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${g.icon||'🏷️'} ${name}</span>
+      <span style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+        <span style="font-size:11px;color:var(--text-3)">${countMap[name]||0}</span>
+        <button onclick="event.stopPropagation();openGroupModal('edit','${k}')" title="Sửa nhóm" style="background:none;border:none;cursor:pointer;font-size:11px;padding:1px 3px;color:var(--text-3);border-radius:4px">✏️</button>
+        <button onclick="event.stopPropagation();deleteGroup('${k}','${name.replace(/'/g,"\\'")}')" title="Xóa nhóm" style="background:none;border:none;cursor:pointer;font-size:11px;padding:1px 3px;color:var(--red);border-radius:4px">🗑</button>
+      </span></div>`;
   });
-
-  const itemStyle = (active) => 'display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px;transition:background .1s;'
-    + (active ? 'background:var(--blue);color:#fff;font-weight:600;' : 'color:var(--text);');
-
-  el.innerHTML = `
-    <div onclick="selectCatalogGroup('')" style="${itemStyle(catalogSelectedGroup==='')}">
-      <span style="flex:1">Tất cả</span>
-      <span style="font-size:11px;opacity:.75">${totalAll}</span>
-    </div>`
-    + groups.map(([k,g]) => {
-      const cnt = countMap[g.name] || 0;
-      const active = catalogSelectedGroup === g.name;
-      const safeName = g.name.replace(/'/g,"\\'");
-      return '<div style="' + itemStyle(active) + 'position:relative" '
-        + 'onmouseenter="this.querySelector(\'.grp-actions\').style.display=\'flex\'" '
-        + 'onmouseleave="this.querySelector(\'.grp-actions\').style.display=\'none\'">'
-        + '<span style="font-size:15px;flex-shrink:0" onclick="selectCatalogGroup(\'' + safeName + '\')">' + (g.icon||'🖥️') + '</span>'
-        + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="selectCatalogGroup(\'' + safeName + '\')">' + g.name + '</span>'
-        + '<span style="font-size:11px;opacity:.75;flex-shrink:0" onclick="selectCatalogGroup(\'' + safeName + '\')">' + (cnt||'') + '</span>'
-        + '<div class="grp-actions" style="display:none;gap:2px;flex-shrink:0;margin-left:4px">'
-        + '<button onclick="event.stopPropagation();openEditGroup(\'' + k + '\')" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;' + (active?'color:#fff':'color:var(--blue-dark)') + '" title="Sửa">✏️</button>'
-        + '<button onclick="event.stopPropagation();deleteGroup(\'' + k + '\',\'' + safeName + '\')" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;' + (active?'color:#fff':'color:var(--red)') + '" title="Xóa">🗑</button>'
-        + '</div>'
-        + '</div>';
-    }).join('');
+  el.innerHTML = html;
 }
 
-window.selectCatalogGroup = (name) => {
-  catalogSelectedGroup = name;
-  catalogPage = 1;
-  renderGroupSidebar();
-  filterCatalog();
-};
-
-window.openAddGroup = () => {
-  const name = prompt('Tên nhóm mới:');
-  if(!name || !name.trim()) return;
-  const icon = prompt('Icon (emoji, để trống = 🖥️):') || '🖥️';
-  saveGroup(null, name.trim(), icon.trim()||'🖥️');
-};
-
-window.openEditGroup = (key) => {
-  const g = allGroups[key]; if(!g) return;
-  const name = prompt('Tên nhóm:', g.name);
-  if(!name || !name.trim()) return;
-  const icon = prompt('Icon:', g.icon||'🖥️');
-  saveGroup(key, name.trim(), icon||g.icon||'🖥️', g.name);
-};
-
-async function saveGroup(key, name, icon, oldName) {
-  const k = key || name.replace(/[^a-zA-Z0-9]/g,'_') + '_' + Date.now().toString(36);
-  await set(ref(db,'groups/'+k), { name, icon });
-  allGroups[k] = { name, icon };
-  if(oldName && oldName !== name) {
-    const updates = {};
-    Object.entries(allProducts).forEach(([pk,p]) => {
-      if((p.group||p.category||'') === oldName) {
-        updates['products/'+pk+'/group'] = name;
-        allProducts[pk].group = name;
+window.openGroupModal = (mode, key='') => {
+  const g = mode==='edit' ? allGroups[key] : null;
+  const oldName = g ? g.name : '';
+  const name = prompt(mode==='edit' ? 'Đổi tên nhóm:' : 'Tên nhóm mới:', oldName);
+  if (!name || !name.trim()) return;
+  const cleanName = name.trim();
+  const icon = g?.icon || '🏷️';
+  const newKey = mode==='edit' ? key : cleanName.replace(/[^a-zA-Z0-9]/g,'_')+'_'+Date.now().toString(36).slice(-3);
+  const updates = { ['groups/'+newKey]: { name:cleanName, icon } };
+  if (mode==='edit' && oldName && oldName !== cleanName) {
+    Object.entries(allProducts).forEach(([pk,p])=>{
+      if((p.group||p.category)===oldName){
+        updates['products/'+pk+'/group']=cleanName;
+        allProducts[pk].group=cleanName;
       }
     });
-    if(Object.keys(updates).length) await update(ref(db), updates);
-    if(catalogSelectedGroup === oldName) catalogSelectedGroup = name;
-    toast('Đã đổi tên nhóm và cập nhật ' + Object.keys(updates).length + ' sản phẩm', 'success');
-  } else {
-    toast(key ? 'Đã cập nhật nhóm' : 'Đã thêm nhóm mới', 'success');
+    if(catalogSelectedGroup===oldName) catalogSelectedGroup=cleanName;
   }
-  renderGroupSidebar();
-  filterCatalog();
-}
+  update(ref(db), updates).then(()=>{
+    allGroups[newKey]={name:cleanName,icon};
+    toast(mode==='edit'?'Đã đổi tên nhóm':'Đã thêm nhóm mới','success');
+    renderGroupSidebar(); filterCatalog();
+  });
+};
 
 window.deleteGroup = async (key, name) => {
-  const cnt = Object.values(allProducts).filter(p=>(p.group||p.category||'')===name).length;
-  const msg = cnt > 0
-    ? 'Nhóm "'+name+'" có '+cnt+' sản phẩm.\nXóa nhóm sẽ bỏ phân nhóm của các SP này. Tiếp tục?'
-    : 'Xóa nhóm "'+name+'"?';
-  if(!confirm(msg)) return;
-  await remove(ref(db,'groups/'+key));
+  const count = Object.values(allProducts).filter(p=>p.name&&(p.group||p.category)===name).length;
+  if (!confirm(`Xóa nhóm "${name}"?${count?` (${count} sản phẩm sẽ chuyển thành chưa phân nhóm)`:''}`)) return;
+  const updates = { ['groups/'+key]: null };
+  Object.entries(allProducts).forEach(([pk,p])=>{
+    if((p.group||p.category)===name){ updates['products/'+pk+'/group']=''; allProducts[pk].group=''; }
+  });
+  await update(ref(db), updates);
   delete allGroups[key];
-  if(cnt > 0) {
-    const updates = {};
-    Object.entries(allProducts).forEach(([pk,p]) => {
-      if((p.group||p.category||'') === name) { updates['products/'+pk+'/group'] = ''; allProducts[pk].group = ''; }
-    });
-    await update(ref(db), updates);
-  }
-  if(catalogSelectedGroup === name) catalogSelectedGroup = '';
-  toast('Đã xóa nhóm', 'success');
-  renderGroupSidebar();
-  filterCatalog();
+  if(catalogSelectedGroup===name) catalogSelectedGroup='';
+  toast('Đã xóa nhóm','success');
+  renderGroupSidebar(); filterCatalog();
 };
 
-const catIcons = {
-  'CPU':'🔲','RAM':'📊','Mainboard':'🖥️','VGA':'🎮','SSD':'💾','HDD':'💿',
-  'Nguồn':'⚡','Case':'📦','Màn hình':'🖥️','Bàn Phím':'⌨️','Chuột':'🖱️',
-  'Tai Nghe':'🎧','LAPTOP':'💻','Phụ Kiện':'🔧','Hàng mới nhập':'🆕',
-  'LCD - Màn hình máy tính':'🖥️','default':'🖥️'
-};
-const getIcon = (g) => catIcons[g] || catIcons['default'];
-
+window.selectCatalogGroup = (g) => { catalogSelectedGroup=g; catalogPage=1; renderGroupSidebar(); filterCatalog(); };
 window.setCatalogView = (v) => {
-  catalogView = v;
-  document.getElementById('vbtn-grid')?.classList.toggle('active', v==='grid');
-  document.getElementById('vbtn-list')?.classList.toggle('active', v==='list');
+  catalogView=v;
+  document.getElementById('vbtn-grid')?.classList.toggle('active',v==='grid');
+  document.getElementById('vbtn-list')?.classList.toggle('active',v==='list');
   filterCatalog();
 };
-
 window.onCatalogSortSelect = (val) => {
-  const [field, dir] = val.split('_');
-  catSortField = field || 'name';
-  catSortDir = parseInt(dir) || 1;
+  const idx = val.lastIndexOf('_');
+  catSortField = val.slice(0, idx);
+  catSortDir = parseInt(val.slice(idx+1));
+  catalogPage = 1;
+  filterCatalog();
+};
+window.sortCatalogBy = (col) => {
+  if (catSortField === col) catSortDir *= -1;
+  else { catSortField = col; catSortDir = col==='name' ? 1 : -1; }
+  const sel = document.getElementById('cat-sort');
+  if (sel) sel.value = catSortField + '_' + catSortDir;
   catalogPage = 1;
   filterCatalog();
 };
 
-window.catSortBy = (col) => {
-  if (catSortField === col) {
-    catSortDir *= -1;
+const catIcons = {'CPU':'🔲','RAM':'💾','Mainboard':'🔌','VGA':'🎮','SSD':'💿','HDD':'💽','Nguồn':'⚡','Case':'🖥️','Màn hình':'🖵','Bàn Phím':'⌨️','Chuột':'🖱️','Tai Nghe':'🎧','LAPTOP':'💻','Phụ Kiện':'🔌','Hàng mới nhập':'🆕'};
+
+function getCatalogFiltered() {
+  const q = (document.getElementById('cat-search')?.value||'').toLowerCase();
+  const st = document.getElementById('cat-stock')?.value||'';
+  return Object.entries(allProducts).filter(([k,p])=>{
+    if(!p.name) return false;
+    if(catalogSelectedGroup && (p.group||p.category||'')!==catalogSelectedGroup) return false;
+    if(q && !p.name.toLowerCase().includes(q) && !(p.code||'').toLowerCase().includes(q)) return false;
+    if(st==='in' && (p.stock||0)<=0) return false;
+    if(st==='out' && (p.stock||0)>0) return false;
+    return true;
+  }).sort((a,b)=>{
+    const pa=a[1], pb=b[1];
+    if(catSortField==='name') return catSortDir*(pa.name||'').localeCompare(pb.name||'','vi');
+    if(catSortField==='importPrice') return catSortDir*((pa.importPrice||0)-(pb.importPrice||0));
+    if(catSortField==='price') return catSortDir*((pa.price||0)-(pb.price||0));
+    if(catSortField==='stock') return catSortDir*((pa.stock||0)-(pb.stock||0));
+    if(catSortField==='stockVal') return catSortDir*((pa.avgPrice||pa.importPrice||0)*(pa.stock||0)-(pb.avgPrice||pb.importPrice||0)*(pb.stock||0));
+    return 0;
+  });
+}
+
+window.filterCatalog = () => {
+  const prods = getCatalogFiltered();
+  const total=prods.length, pages=Math.ceil(total/catalogPerPage)||1;
+  const slice=prods.slice((catalogPage-1)*catalogPerPage, catalogPage*catalogPerPage);
+
+  const inStockCount = prods.filter(([,p])=>(p.stock||0)>0).length;
+  const totalStockQty = prods.reduce((s,[,p])=>s+(p.stock||0),0);
+  const totalImportVal = prods.reduce((s,[,p])=>s+(p.avgPrice||p.importPrice||0)*(p.stock||0),0);
+
+  const sumEl = document.getElementById('cat-summary');
+  if(sumEl) sumEl.innerHTML = `
+    <div class="stat-card" style="flex:1;min-width:130px;padding:10px 14px"><div class="stat-label">Mặt hàng</div><div class="stat-value" style="font-size:18px">${fmtN(total)}</div></div>
+    <div class="stat-card green" style="flex:1;min-width:130px;padding:10px 14px"><div class="stat-label">Còn hàng</div><div class="stat-value" style="font-size:18px">${fmtN(inStockCount)}</div></div>
+    <div class="stat-card" style="flex:1;min-width:130px;padding:10px 14px"><div class="stat-label">Tổng SL tồn</div><div class="stat-value" style="font-size:18px">${fmtN(totalStockQty)}</div></div>
+    <div class="stat-card orange" style="flex:1;min-width:160px;padding:10px 14px"><div class="stat-label">Giá trị tồn kho</div><div class="stat-value" style="font-size:18px">${fmt(totalImportVal)}</div></div>`;
+
+  const titleEl = document.getElementById('cat-title');
+  if(titleEl) titleEl.textContent = catalogSelectedGroup ? `📂 ${catalogSelectedGroup}` : 'Tất cả hàng hóa';
+  const countEl = document.getElementById('cat-count');
+  if(countEl) countEl.textContent = `${fmtN(total)} sản phẩm`;
+
+  const bodyEl = document.getElementById('cat-body'); if(!bodyEl) return;
+  if(!slice.length){ bodyEl.innerHTML='<div class="empty-state"><div class="icon">🏷️</div>Không tìm thấy sản phẩm</div>'; document.getElementById('cat-pagination').innerHTML=''; return; }
+
+  if(catalogView==='grid'){
+    bodyEl.innerHTML = `<div class="catalog-grid" style="padding:14px">${slice.map(([k,p])=>{
+      const st=p.stock||0;
+      const badgeCls = st===0?'badge-red':st<=3?'badge-orange':'badge-green';
+      const badgeTxt = st===0?'Hết':st<=3?`Còn ${st}`:`Tồn ${st}`;
+      const icon = catIcons[p.group||p.category]||'🖥️';
+      const snStat = getProductSerialStats(k);
+      const checked = selectedCatalogKeys.has(k) ? 'checked' : '';
+      return `<div class="catalog-card" onclick="editProduct('${k}')">
+        <div class="catalog-card-img">
+          <input type="checkbox" ${checked} onclick="event.stopPropagation();toggleCatalogSelect('${k}',this.checked)" style="position:absolute;top:8px;left:8px;width:16px;height:16px;cursor:pointer;z-index:2">
+          <span>${icon}</span>
+          <span class="catalog-stock-badge ${badgeCls}">${badgeTxt}</span>
+        </div>
+        <div class="catalog-card-body">
+          <div class="catalog-card-name">${p.name}</div>
+          <div class="catalog-card-group">${p.group||p.category||'Chưa phân nhóm'} · SN: ${snStat.inStock}/${st}</div>
+          <div class="catalog-card-price">${fmt(p.price)}</div>
+          <div class="catalog-card-import">Giá nhập: ${fmt(p.importPrice)}</div>
+        </div>
+        <div class="catalog-card-footer" onclick="event.stopPropagation()">
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="openSnModal('${k}')">🏷️ SN</button>
+          <button class="btn btn-outline btn-sm" onclick="addToCart('${k}');navigate('sell')">+ Đơn</button>
+          <button class="btn btn-outline btn-sm" onclick="editProduct('${k}')">✏️</button>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
   } else {
-    catSortField = col;
-    catSortDir = col === 'name' ? 1 : -1;
+    const ar = (col) => catSortField===col ? (catSortDir===1?' ↑':' ↓') : '';
+    const thS = 'padding:9px 10px;background:var(--bg);border-bottom:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;user-select:none;white-space:nowrap';
+    const allChecked = slice.length > 0 && slice.every(([k])=>selectedCatalogKeys.has(k));
+    bodyEl.innerHTML = `<table style="width:100%;border-collapse:collapse">
+      <thead><tr>
+        <th style="width:36px;padding:9px 10px;background:var(--bg);border-bottom:1px solid var(--border);text-align:center"><input type="checkbox" ${allChecked?'checked':''} onchange="toggleSelectAllCatalog(this.checked)" style="width:15px;height:15px;cursor:pointer"></th>
+        <th style="${thS};text-align:left" onclick="sortCatalogBy('name')">Tên sản phẩm${ar('name')}</th>
+        <th style="${thS};text-align:left;cursor:default">Nhóm</th>
+        <th style="${thS};text-align:right" onclick="sortCatalogBy('importPrice')">Giá nhập${ar('importPrice')}</th>
+        <th style="${thS};text-align:right" onclick="sortCatalogBy('price')">Giá bán${ar('price')}</th>
+        <th style="${thS};text-align:center" onclick="sortCatalogBy('stock')">Tồn kho${ar('stock')}</th>
+        <th style="${thS};text-align:center;cursor:default">Serial (SN)</th>
+        <th style="${thS};text-align:right" onclick="sortCatalogBy('stockVal')">Giá trị kho${ar('stockVal')}</th>
+        <th style="${thS};text-align:center;cursor:default">Thao tác</th>
+      </tr></thead>
+      <tbody>${slice.map(([k,p])=>{
+        const st=p.stock||0;
+        const icon=catIcons[p.group||p.category]||'🖥️';
+        const snStat = getProductSerialStats(k);
+        const checked = selectedCatalogKeys.has(k) ? 'checked' : '';
+        return `<tr onclick="editProduct('${k}')" style="cursor:pointer;background:${selectedCatalogKeys.has(k)?'var(--blue-light)':''}">
+          <td style="text-align:center" onclick="event.stopPropagation()"><input type="checkbox" ${checked} onchange="toggleCatalogSelect('${k}',this.checked)" style="width:15px;height:15px;cursor:pointer"></td>
+          <td style="font-weight:600"><span style="margin-right:6px">${icon}</span>${p.name}</td>
+          <td style="font-size:12px;color:var(--text-3)">${p.group||p.category||'--'}</td>
+          <td style="text-align:right;font-size:12px;color:var(--text-2)">${fmt(p.importPrice)}</td>
+          <td style="text-align:right;font-weight:700;color:var(--blue)">${fmt(p.price)}</td>
+          <td style="text-align:center"><span class="${st===0?'stock-zero':st<=3?'stock-low':''}">${st}</span></td>
+          <td style="text-align:center" onclick="event.stopPropagation()"><button class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px" onclick="openSnModal('${k}')">🏷️ ${snStat.inStock}/${st}</button></td>
+          <td style="text-align:right;font-size:12px">${fmt((p.avgPrice||p.importPrice||0)*st)}</td>
+          <td style="text-align:center" onclick="event.stopPropagation()"><button class="btn btn-outline btn-sm" onclick="addToCart('${k}');navigate('sell')">+ Đơn</button></td>
+        </tr>`;
+      }).join('')}</tbody></table>`;
   }
-  const sel = document.getElementById('cat-sort');
-  if (sel) sel.value = `${catSortField}_${catSortDir}`;
-  catalogPage = 1;
-  filterCatalog();
-};
+
+  updateBulkBar();
+  const pagEl = document.getElementById('cat-pagination'); if(!pagEl) return;
+  pagEl.innerHTML = `
+    <button class="page-btn" onclick="catChangePage(${catalogPage-1})" ${catalogPage<=1?'disabled':''}>‹</button>
+    ${Array.from({length:Math.min(pages,7)},(_,i)=>{let p=i+1;if(pages>7){if(catalogPage<=4)p=i+1;else if(catalogPage>=pages-3)p=pages-6+i;else p=catalogPage-3+i;}return`<button class="page-btn ${p===catalogPage?'active':''}" onclick="catChangePage(${p})">${p}</button>`;}).join('')}
+    <button class="page-btn" onclick="catChangePage(${catalogPage+1})" ${catalogPage>=pages?'disabled':''}>›</button>
+    <span class="page-info">Trang ${catalogPage}/${pages} · ${fmtN(total)} sản phẩm</span>`;
+}
+window.catChangePage = p => { catalogPage=p; filterCatalog(); };
 
 window.toggleCatalogSelect = (key, checked) => {
-  if (checked) selectedCatalogKeys.add(key);
-  else selectedCatalogKeys.delete(key);
-  updateCatalogBulkBar();
+  if (checked) selectedCatalogKeys.add(key); else selectedCatalogKeys.delete(key);
+  filterCatalog();
 };
-
 window.toggleSelectAllCatalog = (checked) => {
-  document.querySelectorAll('.cat-row-cb').forEach(cb => {
-    cb.checked = checked;
-    if (checked) selectedCatalogKeys.add(cb.value);
-    else selectedCatalogKeys.delete(cb.value);
-  });
-  updateCatalogBulkBar();
+  const prods = getCatalogFiltered();
+  const slice = prods.slice((catalogPage-1)*catalogPerPage, catalogPage*catalogPerPage);
+  if (checked) slice.forEach(([k])=>selectedCatalogKeys.add(k));
+  else slice.forEach(([k])=>selectedCatalogKeys.delete(k));
+  filterCatalog();
 };
-
-window.clearCatalogSelection = () => {
-  selectedCatalogKeys.clear();
-  const allCb = document.getElementById('cat-select-all');
-  if (allCb) allCb.checked = false;
-  document.querySelectorAll('.cat-row-cb').forEach(cb => cb.checked = false);
-  updateCatalogBulkBar();
-};
-
-window.updateCatalogBulkBar = () => {
+window.clearCatalogSelection = () => { selectedCatalogKeys.clear(); filterCatalog(); };
+function updateBulkBar() {
   const bar = document.getElementById('cat-bulk-bar');
-  const cntEl = document.getElementById('cat-selected-count');
-  if (!bar || !cntEl) return;
+  const cnt = document.getElementById('cat-bulk-count');
+  if (!bar || !cnt) return;
   if (selectedCatalogKeys.size > 0) {
-    cntEl.textContent = selectedCatalogKeys.size;
     bar.style.display = 'flex';
+    cnt.textContent = `Đã chọn ${selectedCatalogKeys.size} sản phẩm`;
   } else {
     bar.style.display = 'none';
   }
-};
-
-window.applyCatalogBulkGroup = async () => {
-  const targetGroup = document.getElementById('cat-bulk-group-select')?.value;
-  if (!targetGroup) { toast('Vui lòng chọn nhóm cần chuyển tới', 'error'); return; }
-  if (selectedCatalogKeys.size === 0) return;
-
+}
+window.bulkMoveGroup = async () => {
+  const targetGroup = document.getElementById('cat-bulk-group')?.value;
+  if (!targetGroup) { toast('Vui lòng chọn nhóm đích', 'error'); return; }
+  if (!selectedCatalogKeys.size) return;
   const updates = {};
   selectedCatalogKeys.forEach(k => {
     if (allProducts[k]) {
-      updates['products/' + k + '/group'] = targetGroup;
+      updates['products/'+k+'/group'] = targetGroup;
       allProducts[k].group = targetGroup;
     }
   });
   await update(ref(db), updates);
-  const count = selectedCatalogKeys.size;
+  toast(`Đã chuyển ${selectedCatalogKeys.size} sản phẩm sang nhóm "${targetGroup}"`, 'success');
   selectedCatalogKeys.clear();
-  toast(`Đã chuyển ${count} sản phẩm sang nhóm "${targetGroup}"`, 'success');
   renderGroupSidebar();
   filterCatalog();
 };
 
-window.filterCatalog = () => {
-  const q = (document.getElementById('cat-search')?.value||'').toLowerCase();
-  const grp = catalogSelectedGroup;
-  const sf = document.getElementById('cat-stock')?.value||'';
+// ── TRA CỨU BẢO HÀNH & QUẢN LÝ ĐƠN BẢO HÀNH ──
+let wtStatusFilter = 'all';
 
-  let prods = Object.entries(allProducts).filter(([k,p]) => {
-    if (!p.name) return false;
-    if (q && !p.name.toLowerCase().includes(q) && !(p.code||'').toLowerCase().includes(q)) return false;
-    if (grp && (p.group||p.category||'') !== grp) return false;
-    if (sf==='in' && (p.stock||0)<=0) return false;
-    if (sf==='out' && (p.stock||0)>0) return false;
-    return true;
-  });
-
-  prods.sort((a,b) => {
-    const pa = a[1], pb = b[1];
-    if (catSortField === 'name') return catSortDir * (pa.name||'').localeCompare(pb.name||'','vi');
-    if (catSortField === 'importPrice') return catSortDir * ((pa.importPrice||0) - (pb.importPrice||0));
-    if (catSortField === 'price') return catSortDir * ((pa.price||0) - (pb.price||0));
-    if (catSortField === 'stock') return catSortDir * ((pa.stock||0) - (pb.stock||0));
-    if (catSortField === 'stockVal') {
-      const va = (pa.avgPrice||pa.importPrice||0) * (pa.stock||0);
-      const vb = (pb.avgPrice||pb.importPrice||0) * (pb.stock||0);
-      return catSortDir * (va - vb);
-    }
-    return 0;
-  });
-
-  const total = prods.length;
-  const pages = Math.ceil(total/catalogPerPage)||1;
-  const slice = prods.slice((catalogPage-1)*catalogPerPage, catalogPage*catalogPerPage);
-  const wrap = document.getElementById('cat-wrap'); if(!wrap) return;
-
-  const groupOptions = getGroupList()
-    .map(([,g]) => `<option value="${g.name.replace(/"/g,'&quot;')}">${g.name}</option>`)
-    .join('');
-
-  const bulkBarHtml = `
-    <div id="cat-bulk-bar" style="display:${selectedCatalogKeys.size>0?'flex':'none'};align-items:center;gap:10px;background:var(--blue-light);border:1.5px solid var(--blue);padding:10px 14px;border-radius:var(--radius);margin-bottom:12px;flex-wrap:wrap">
-      <span style="font-size:13px;color:var(--blue-dark)">Đã chọn <b id="cat-selected-count">${selectedCatalogKeys.size}</b> sản phẩm</span>
-      <select id="cat-bulk-group-select" style="min-width:180px;padding:6px 10px;font-size:13px">
-        <option value="">-- Chọn nhóm chuyển tới --</option>
-        ${groupOptions}
-      </select>
-      <button class="btn btn-primary btn-sm" onclick="applyCatalogBulkGroup()">📁 Chuyển sang nhóm này</button>
-      <button class="btn btn-outline btn-sm" onclick="clearCatalogSelection()">Bỏ chọn</button>
-    </div>`;
-
-  const paginationHtml = pages > 1 ? `
-    <div class="pagination" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-top:14px">
-      <button class="page-btn" onclick="catChangePage(${catalogPage-1})" ${catalogPage<=1?'disabled':''}>‹</button>
-      ${Array.from({length:Math.min(pages,7)},(_,i)=>{
-        let p=i+1;
-        if(pages>7){if(catalogPage<=4)p=i+1;else if(catalogPage>=pages-3)p=pages-6+i;else p=catalogPage-3+i;}
-        return `<button class="page-btn ${p===catalogPage?'active':''}" onclick="catChangePage(${p})">${p}</button>`;
-      }).join('')}
-      <button class="page-btn" onclick="catChangePage(${catalogPage+1})" ${catalogPage>=pages?'disabled':''}>›</button>
-      <span class="page-info">Trang ${catalogPage}/${pages} · ${fmtN(total)} sản phẩm</span>
-    </div>` : '';
-
-  const filteredStockQty = prods.reduce((s,[,p]) => s + (p.stock||0), 0);
-  const filteredImportVal = prods.reduce((s,[,p]) => s + (p.importPrice||0)*(p.stock||0), 0);
-  const filteredStockVal = prods.reduce((s,[,p]) => s + (p.price||0)*(p.stock||0), 0);
-  const summaryInlineHtml = `
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-2)">
-      <span>Tổng sản phẩm: <b style="color:var(--text)">${fmtN(total)}</b></span>
-      <span style="color:var(--text-3)">-</span>
-      <span>Số lượng tồn: <b style="color:var(--green)">${fmtN(filteredStockQty)}</b></span>
-      <span style="color:var(--text-3)">-</span>
-      <span>Giá trị nhập hàng: <b style="color:var(--orange)">${fmt(filteredImportVal)}</b></span>
-      <span style="color:var(--text-3)">-</span>
-      <span>Tổng giá trị: <b style="color:var(--blue)">${fmt(filteredStockVal)}</b></span>
-    </div>`;
-  const filterBadgesHtml = (grp || sf==='in' || sf==='out' || q) ? `
-    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
-      ${grp ? `<span class="badge badge-blue">${grp}</span>` : ''}
-      ${sf==='in' ? `<span class="badge badge-green">Còn hàng</span>` : ''}
-      ${sf==='out' ? `<span class="badge badge-red">Hết hàng</span>` : ''}
-      ${q ? `<span class="badge badge-orange">Tìm: "${q}"</span>` : ''}
-    </div>` : '';
-
-  const arrow = (col) => catSortField===col ? (catSortDir===1?' ↑':' ↓') : '';
-  const thStyle = 'cursor:pointer;user-select:none;white-space:nowrap';
-  const allCheckedOnPage = slice.length > 0 && slice.every(([k]) => selectedCatalogKeys.has(k));
-
-  if (catalogView === 'grid') {
-    wrap.innerHTML = bulkBarHtml + filterBadgesHtml + `
-    <div class="table-wrap" style="margin-bottom:12px">
-      <div class="table-header" style="border-bottom:none">
-        <span class="table-title" style="flex:0 0 auto;margin-right:12px">Danh sách sản phẩm</span>
-        ${summaryInlineHtml}
-      </div>
-    </div>
-    <div class="catalog-grid">
-      ${slice.map(([k,p])=>{
-        const stock = p.stock||0;
-        const stockClass = stock===0?'badge-red':stock<=3?'badge-orange':'badge-green';
-        const stockLabel = stock===0?'Hết hàng':stock<=3?'Còn '+stock:'SL: '+stock;
-        const icon = getIcon(p.group||p.category||'');
-        const isChecked = selectedCatalogKeys.has(k);
-        return `
-        <div class="catalog-card" onclick="editProduct('${k}')">
-          <div class="catalog-card-img">
-            <input type="checkbox" class="cat-row-cb" value="${k}" ${isChecked?'checked':''}
-              onclick="event.stopPropagation()" onchange="toggleCatalogSelect('${k}', this.checked)"
-              style="position:absolute;top:8px;left:8px;width:16px;height:16px;cursor:pointer">
-            <span>${icon}</span>
-            <span class="catalog-stock-badge badge ${stockClass}">${stockLabel}</span>
-          </div>
-          <div class="catalog-card-body">
-            <div class="catalog-card-name">${p.name}</div>
-            <div class="catalog-card-group">${p.group||p.category||'Chưa phân nhóm'}</div>
-            <div class="catalog-card-price">${fmt(p.price)}</div>
-            <div class="catalog-card-import">Nhập: ${fmt(p.importPrice||0)}</div>
-          </div>
-          <div class="catalog-card-footer">
-            <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openSnModal('${k}')" title="Cập nhật Serial Number">🏷️ SN (${getProductSerialStats(k).inStock}/${stock})</button>
-          </div>
-        </div>`;
-      }).join('')||'<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div>Không tìm thấy sản phẩm</div>'}
-    </div>` + paginationHtml;
-  } else {
-    wrap.innerHTML = bulkBarHtml + filterBadgesHtml + `
-    <div class="table-wrap" style="overflow-x:auto">
-      <div class="table-header">
-        <span class="table-title" style="flex:0 0 auto;margin-right:12px">Danh sách sản phẩm</span>
-        ${summaryInlineHtml}
-      </div>
-      <table>
-        <thead><tr>
-          <th style="width:36px;text-align:center">
-            <input type="checkbox" id="cat-select-all" ${allCheckedOnPage?'checked':''} onchange="toggleSelectAllCatalog(this.checked)" style="width:15px;height:15px;cursor:pointer">
-          </th>
-          <th>#</th>
-          <th style="${thStyle}" onclick="catSortBy('name')">TÊN SẢN PHẨM${arrow('name')}</th>
-          <th>NHÓM</th>
-          <th style="text-align:right;${thStyle}" onclick="catSortBy('importPrice')">GIÁ NHẬP${arrow('importPrice')}</th>
-          <th style="text-align:right;${thStyle}" onclick="catSortBy('price')">GIÁ BÁN${arrow('price')}</th>
-          <th style="text-align:center;${thStyle}" onclick="catSortBy('stock')">TỒN KHO${arrow('stock')}</th>
-          <th style="text-align:right;${thStyle}" onclick="catSortBy('stockVal')">GIÁ TRỊ KHO${arrow('stockVal')}</th>
-          <th>BẢO HÀNH</th>
-          <th style="text-align:center">THAO TÁC</th>
-        </tr></thead>
-        <tbody>
-          ${slice.map(([k,p],i)=>{
-            const stock = p.stock||0;
-            const stockClass = stock===0?'stock-zero':stock<=3?'stock-low':'';
-            const stockVal = (p.avgPrice||p.importPrice||0) * stock;
-            const isChecked = selectedCatalogKeys.has(k);
-            return `
-            <tr onclick="editProduct('${k}')" style="cursor:pointer">
-              <td style="text-align:center" onclick="event.stopPropagation()">
-                <input type="checkbox" class="cat-row-cb" value="${k}" ${isChecked?'checked':''} onchange="toggleCatalogSelect('${k}', this.checked)" style="width:15px;height:15px;cursor:pointer">
-              </td>
-              <td class="text-muted">${(catalogPage-1)*catalogPerPage+i+1}</td>
-              <td style="font-weight:600;max-width:240px">${p.name}</td>
-              <td>${p.group||p.category||'<span class="text-muted">--</span>'}</td>
-              <td style="text-align:right">${fmt(p.importPrice)}</td>
-              <td style="text-align:right" class="price-tag">${fmt(p.price)}</td>
-              <td style="text-align:center"><span class="${stockClass}">${stock}</span></td>
-              <td style="text-align:right">${fmt(stockVal)}</td>
-              <td style="font-size:12px;color:var(--text-3)">${p.warranty||'--'}</td>
-              <td style="text-align:center;white-space:nowrap" onclick="event.stopPropagation()">
-                <button class="btn btn-outline btn-sm" onclick="openSnModal('${k}')" title="Cập nhật Serial Number (SN)">🏷️ SN (${getProductSerialStats(k).inStock}/${stock})</button>
-                <button class="btn btn-outline btn-sm" onclick="editProduct('${k}')" title="Sửa">✏️</button>
-                <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteProductFromCatalog('${k}','${p.name.replace(/'/g,"\\'")}')" title="Xóa">🗑</button>
-              </td>
-            </tr>`;
-          }).join('')||'<tr><td colspan="10" class="empty-state">Không tìm thấy sản phẩm nào</td></tr>'}
-        </tbody>
-      </table>
-    </div>` + paginationHtml;
-  }
+const WT_STATUS_META = {
+  received:    { label: 'Mới nhận',         cls: 'badge-blue' },
+  checking:    { label: 'Đang kiểm tra',    cls: 'badge-orange' },
+  sent_vendor: { label: 'Đã gửi hãng/NPP',  cls: 'badge-orange' },
+  done:        { label: 'Đã xong (chờ trả)',cls: 'badge-green' },
+  returned:    { label: 'Đã trả khách',     cls: 'badge-green' }
 };
-
-window.deleteProductFromCatalog = async (key, name) => {
-  if (!confirm(`Xóa sản phẩm "${name}"?`)) return;
-  await remove(ref(db, 'products/' + key));
-  delete allProducts[key];
-  selectedCatalogKeys.delete(key);
-  toast('Đã xóa sản phẩm', 'success');
-  renderGroupSidebar();
-  filterCatalog();
-};
-
-window.catChangePage = p => { catalogPage=p; filterCatalog(); window.scrollTo(0,0); };
-
-window.catalogQuickView = (key) => {
-  const p = allProducts[key]; if(!p) return;
-  const stock = p.stock||0;
-  const stockClass = stock===0?'badge-red':stock<=3?'badge-orange':'badge-green';
-  document.getElementById('modal-order-body').innerHTML = `
-    <div style="text-align:center;padding:16px 0">
-      <div style="font-size:56px;margin-bottom:10px">${getIcon(p.group||p.category||'')}</div>
-      <div style="font-size:18px;font-weight:700;margin-bottom:6px">${p.name}</div>
-      <span class="badge ${stockClass}" style="margin-bottom:16px;display:inline-block">${stock===0?'Hết hàng':'Còn '+stock+' cái'}</span>
-    </div>
-    <table style="width:100%;font-size:13px;border-collapse:collapse">
-      <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 0;color:var(--text-2);width:40%">Nhóm hàng</td><td style="padding:9px 0;font-weight:500">${p.group||p.category||'--'}</td></tr>
-      <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 0;color:var(--text-2)">Giá bán</td><td style="padding:9px 0;font-weight:700;font-size:16px;color:var(--blue)">${fmt(p.price)}</td></tr>
-      <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 0;color:var(--text-2)">Giá nhập</td><td style="padding:9px 0;font-weight:500">${fmt(p.importPrice||0)}</td></tr>
-      <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 0;color:var(--text-2)">Lợi nhuận/cái</td><td style="padding:9px 0;font-weight:500;color:var(--green)">+${fmt((p.price||0)-(p.importPrice||0))}</td></tr>
-      <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 0;color:var(--text-2)">Tồn kho</td><td style="padding:9px 0;font-weight:700">${stock} cái</td></tr>
-      <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 0;color:var(--text-2)">Giá trị kho</td><td style="padding:9px 0;font-weight:500">${fmt((p.avgPrice||p.importPrice||0)*stock)}</td></tr>
-      <tr><td style="padding:9px 0;color:var(--text-2)">Bảo hành</td><td style="padding:9px 0">${p.warranty||'--'}</td></tr>
-    </table>
-    <div style="margin-top:14px;display:flex;gap:8px">
-      <button class="btn btn-primary" style="flex:1" onclick="addToCartFromCatalog('${key}');closeModal('modal-order')">🛒 Thêm vào đơn hàng</button>
-      <button class="btn btn-outline" onclick="editProduct('${key}');closeModal('modal-order')">✏️ Sửa</button>
-    </div>`;
-  document.getElementById('modal-order').classList.add('open');
-};
-
-window.addToCartFromCatalog = (key) => {
-  const p = allProducts[key]; if(!p) return;
-  if((p.stock||0)<=0){ toast('Sản phẩm này đã hết hàng','error'); return; }
-  navigate('sell');
-  setTimeout(()=>{ addToCart(key); toast(p.name+' đã thêm vào đơn','success'); },100);
-};
-
-// ── WARRANTY & SERIAL CROSS-CHECK ──
-let wtFilterStatus = 'all';
 
 function getCustomWarrantySiteEntries() {
   if (!customWarrantySites) return [];
@@ -4039,162 +3894,175 @@ function getCustomWarrantySiteEntries() {
 }
 
 function getAllWarrantySites() {
-  return [...DEFAULT_WARRANTY_SITES, ...getCustomWarrantySiteEntries().map(([, s]) => s)];
+  const customEntries = getCustomWarrantySiteEntries();
+  if (customEntries.length) {
+    return customEntries.map(([key, s]) => ({ id: key, key, ...s }));
+  }
+  return DEFAULT_WARRANTY_SITES.map(s => ({ ...s, key: s.id, isDefault: true }));
 }
-
-function calcWarrantyExpiry(soldAt, warrantyStr) {
-  if (!soldAt || !warrantyStr) return null;
-  const m = String(warrantyStr).match(/(\d+)\s*tháng/i);
-  if (!m) return null;
-  const months = parseInt(m[1], 10);
-  const exp = new Date(soldAt);
-  exp.setMonth(exp.getMonth() + months);
-  return exp;
-}
-
-const WT_STATUS_META = {
-  received: { label: 'Mới nhận', badge: 'badge-blue' },
-  checking: { label: 'Đang kiểm tra', badge: 'badge-orange' },
-  sent_vendor: { label: 'Đã gửi hãng/NPP', badge: 'badge-orange' },
-  done: { label: 'Đã xong (chờ trả)', badge: 'badge-green' },
-  returned: { label: 'Đã trả khách', badge: 'badge-green' }
-};
 
 function renderWarranty(content, actions) {
-  if (actions) {
-    actions.innerHTML = `
-      <div class="flex-gap">
-        <button class="btn btn-outline" onclick="openWarrantySiteModal()">+ Thêm web check mới</button>
-        <button class="btn btn-primary" onclick="openWarrantyTicketModal()">+ Tiếp nhận bảo hành</button>
-      </div>`;
-  }
+  wtStatusFilter = 'all';
+  actions.innerHTML = `
+    <div class="flex-gap">
+      <button class="btn btn-outline btn-sm" onclick="openWarrantySiteModal()">+ Thêm web check</button>
+      <button class="btn btn-primary" onclick="openWarrantyTicketModal()">+ Tiếp nhận bảo hành</button>
+    </div>`;
 
   content.innerHTML = `
-  <div style="display:flex;flex-direction:column;gap:18px;max-width:1180px">
-
-    <!-- KHU VỰC DANH SÁCH WEB CHECK BẢO HÀNH (FIREBASE: warrantySites) -->
-    <div class="table-wrap" style="padding:14px 16px">
+    <!-- KHU VỰC DANH SÁCH WEB CHECK BẢO HÀNH (TỰ SỬA / THÊM / XÓA LƯU FIREBASE) -->
+    <div class="table-wrap" style="padding:14px 16px;margin-bottom:16px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-        <div style="font-size:13px;font-weight:700;color:var(--text)">🌐 Danh sách Web Check Bảo Hành (lưu trên Firebase)</div>
-        <button class="btn btn-outline btn-sm" onclick="openWarrantySiteModal()">+ Thêm web check mới</button>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)">🌐 Danh sách Nhà phân phối & Web Check Bảo Hành (bạn tự sửa link được)</div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:2px">Mẹo: nếu link hỗ trợ tham số S/N, có thể đặt <code>{SN}</code> vào URL (VD: <code>https://site.com/bh?sn={SN}</code>). Proxy: <span class="mono">${WARRANTY_PROXY_URL}</span></div>
+        </div>
+        <div class="flex-gap">
+          <button class="btn btn-outline btn-sm" onclick="resetWarrantySitesToDefault()">↺ Khôi phục mặc định</button>
+          <button class="btn btn-primary btn-sm" onclick="openWarrantySiteModal()">+ Thêm web check mới</button>
+        </div>
       </div>
       <div id="ws-chips-wrap" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
     </div>
 
-    <!-- PHẦN TRÊN: DANH SÁCH ĐƠN ĐANG NHẬN BẢO HÀNH TẠI CỬA HÀNG -->
+    <!-- PHẦN 2: WARRANTY CHECKER (TRA CỨU ĐỒNG THỜI S/N & MÃ HÀNG) -->
+    <div class="war-checker-box" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--blue-dark)">🔍 Phần 2: Warranty Checker — Tra cứu đồng thời S/N & Mã hàng</div>
+          <div style="font-size:12px;color:var(--text-2);margin-top:2px">Kiểm tra song song dữ liệu An Thái (S/N + mã hàng), quét qua Cloudflare Worker Proxy và mở nhanh các NPP</div>
+        </div>
+        <div class="flex-gap">
+          <button class="btn btn-primary btn-sm" onclick="runProxyWarrantyCheckAll()">⚡ Check qua Proxy (cùng lúc)</button>
+          <button class="btn btn-outline btn-sm" onclick="openAllDefaultDistributors()">🚀 Mở tất cả tab NPP</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="barcode-input-wrap" style="flex:1;min-width:240px">
+          <span style="font-size:18px">📟</span>
+          <input type="text" id="war-search" placeholder="Nhập/bắn S/N hoặc mã hàng (hỗ trợ nhiều mã cách nhau dấu phẩy/xuống dòng)..." autofocus
+            oninput="searchWarranty(this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();checkWarrantySimultaneous(true);}">
+          <button class="btn btn-outline btn-sm" onclick="copyCurrentWarrantyCode()">📋 Copy S/N</button>
+        </div>
+        <button class="btn btn-success" onclick="checkWarrantySimultaneous(true)">⚡ Kiểm tra đồng thời</button>
+      </div>
+
+      <div id="war-result"></div>
+      <div id="war-proxy-results"></div>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #93c5fd">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:700;color:var(--text-2)">Đối chiếu nhanh với các Nhà Phân Phối & Web đã cấu hình:</div>
+          <span style="font-size:11px;color:var(--text-3)">Bấm thẻ để copy mã & mở tab · Bấm ✏️ để sửa link</span>
+        </div>
+        <div class="ext-check-grid" id="war-ext-grid"></div>
+      </div>
+    </div>
+
+    <!-- PHẦN 1: QUẢN LÝ ĐƠN BẢO HÀNH (FIREBASE: warrantyTickets) -->
+    <div id="wt-stats" class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px"></div>
+
     <div class="table-wrap">
       <div class="table-header">
-        <span class="table-title">🛠️ Phần 1: Đơn đang nhận bảo hành tại cửa hàng</span>
+        <span class="table-title">🔧 Phần 1: Danh sách đơn bảo hành khách hàng</span>
         <div class="flex-gap">
-          <div class="search-box"><input type="search" id="wt-search" placeholder="Tìm khách, SĐT, SP, S/N..." style="width:200px" oninput="renderWarrantyTicketsTable()"></div>
-          <select id="wt-filter-status" onchange="wtFilterStatus=this.value;renderWarrantyTicketsTable()" style="width:155px">
+          <div class="search-box"><input type="search" id="wt-search" placeholder="Tìm khách, SĐT, S/N, sản phẩm..." style="width:220px" oninput="renderWarrantyTicketsTable()"></div>
+          <select id="wt-status-filter" onchange="wtStatusFilter=this.value;renderWarrantyTicketsTable()" style="width:165px">
             <option value="all">Tất cả trạng thái</option>
-            <option value="active">Đang xử lý</option>
             <option value="received">Mới nhận</option>
-            <option value="checking">Đang kiểm tra</option>
-            <option value="sent_vendor">Đã gửi hãng/NPP</option>
+            <option value="checking">Đang kiểm tra / sửa</option>
+            <option value="sent_vendor">Đã gửi hãng / NPP</option>
             <option value="done">Đã xong (chờ trả)</option>
             <option value="returned">Đã trả khách</option>
           </select>
-          <button class="btn btn-primary btn-sm" onclick="openWarrantyTicketModal()">+ Tiếp nhận</button>
         </div>
       </div>
       <div class="table-scroll" id="wt-table-wrap"></div>
     </div>
-
-    <!-- PHẦN DƯỚI: GIAO DIỆN WARRANTY CHECKER (KIỂM TRA S/N CỬA HÀNG & 8 NPP LỚN) -->
-    <div class="war-checker-box">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div>
-          <div style="font-size:15px;font-weight:700;color:var(--blue-dark)">🔍 Phần 2: Warranty Checker — Tra cứu Serial Number (S/N)</div>
-          <div style="font-size:12px;color:var(--text-2);margin-top:2px">Kiểm tra lịch sử bảo hành của Máy tính An Thái & đối chiếu nhanh với 8 nhà phân phối lớn tại Việt Nam</div>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="openAllDefaultDistributors()">🚀 Mở tất cả 8 NPP</button>
-      </div>
-
-      <div class="flex-gap" style="margin-bottom:10px">
-        <div class="barcode-input-wrap" style="flex:1;min-width:240px">
-          <span style="font-size:18px">📟</span>
-          <input type="text" id="war-search" placeholder="Nhập hoặc bắn mã Serial Number (S/N)..." autofocus
-            oninput="searchWarranty(this.value)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();searchWarranty(this.value, true);}">
-          <button class="btn btn-outline btn-sm" onclick="copyCurrentWarrantyCode()">📋 Copy S/N</button>
-        </div>
-        <button class="btn btn-success" onclick="searchWarranty(document.getElementById('war-search').value, true)">Kiểm tra</button>
-      </div>
-
-      <div id="war-results">
-        <div style="font-size:12px;color:var(--text-3);padding:4px 2px">💡 Nhập/bắn mã S/N vào ô trên để kiểm tra thông tin nhập/bán & thời hạn bảo hành tại cửa hàng. Mã S/N sẽ tự động được copy khi bạn bấm vào thẻ nhà phân phối để dán (Ctrl+V) ngay!</div>
-      </div>
-
-      <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #93c5fd">
-        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px">Đối chiếu nhanh với 8 Nhà Phân Phối lớn tại Việt Nam:</div>
-        <div class="ext-check-grid">
-          ${DEFAULT_WARRANTY_SITES.map(s => `
-            <div class="ext-check-card" onclick="openWarrantySite('${s.url.replace(/'/g, "\'")}', '${s.name.replace(/'/g, "\'")}')">
-              <div style="min-width:0">
-                <div style="font-size:13px;font-weight:700;color:var(--blue-dark)">${s.name}</div>
-                <div style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.note || ''}</div>
-              </div>
-              <span class="badge badge-blue" style="flex-shrink:0">Check ↗</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    </div>
-
-  </div>`;
+  `;
 
   renderWarrantySiteChips();
   renderWarrantyTicketsTable();
-  setTimeout(() => document.getElementById('war-search')?.focus(), 60);
 }
 
-// ── QUẢN LÝ DANH SÁCH WEB CHECK BẢO HÀNH (FIREBASE: warrantySites) ──
 window.renderWarrantySiteChips = () => {
   const wrap = document.getElementById('ws-chips-wrap');
-  if (!wrap) return;
-  const entries = getCustomWarrantySiteEntries();
-  if (!entries.length) {
-    wrap.innerHTML = `<span style="font-size:12px;color:var(--text-3)">Chưa có trang web tự thêm. Bấm <b>+ Thêm web check mới</b> để lưu lên Firebase dùng lâu dài.</span>`;
-    return;
+  const extGrid = document.getElementById('war-ext-grid');
+  const sites = getAllWarrantySites();
+  const hasCustom = getCustomWarrantySiteEntries().length > 0;
+
+  if (wrap) {
+    wrap.innerHTML = sites.map(s => {
+      const safeUrl = (s.url||'').replace(/'/g, "\\'");
+      const safeName = (s.name||'').replace(/'/g, "\\'");
+      const editArg = s.isDefault ? '' : s.key;
+      return `
+        <div class="warranty-site-chip" onclick="openWarrantySite('${safeUrl}', '${safeName}')" title="${(s.url || '').replace(/"/g, '&quot;')}">
+          <span>🔗 ${s.name}</span>
+          <button class="chip-act" onclick="event.stopPropagation();openWarrantySiteModal('${editArg}', ${s.isDefault ? 'true' : 'false'}, '${safeName}', '${safeUrl}', '${(s.note||'').replace(/'/g, "\\'")}')" title="Sửa link">✏️</button>
+          ${!s.isDefault ? `<button class="chip-act del" onclick="event.stopPropagation();deleteWarrantySite('${s.key}')" title="Xóa">🗑</button>` : ''}
+        </div>
+      `;
+    }).join('') + (!hasCustom ? `<span style="font-size:11px;color:var(--text-3);margin-left:4px">(Đang dùng 8 NPP mặc định — bấm ✏️ để sửa & lưu lên Firebase)</span>` : '');
   }
-  wrap.innerHTML = entries.map(([key, s]) => `
-    <div class="warranty-site-chip" onclick="openWarrantySite('${(s.url||'').replace(/'/g, "\'")}', '${(s.name||'').replace(/'/g, "\'")}')" title="${(s.note || s.url || '').replace(/"/g, '&quot;')}">
-      <span>🔗 ${s.name}</span>
-      <button class="chip-act" onclick="event.stopPropagation();openWarrantySiteModal('${key}')" title="Sửa trang web">✏️</button>
-      <button class="chip-act del" onclick="event.stopPropagation();deleteWarrantySite('${key}')" title="Xóa trang web">🗑</button>
-    </div>
-  `).join('');
+
+  if (extGrid) {
+    extGrid.innerHTML = sites.map(s => {
+      const safeUrl = (s.url||'').replace(/'/g, "\\'");
+      const safeName = (s.name||'').replace(/'/g, "\\'");
+      const editArg = s.isDefault ? '' : s.key;
+      return `
+        <div class="ext-check-card" onclick="openWarrantySite('${safeUrl}', '${safeName}')">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:13px;font-weight:700;color:var(--blue-dark)">${s.name}</div>
+            <div style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.note || s.url || ''}</div>
+          </div>
+          <div class="flex-gap" style="gap:4px;flex-shrink:0">
+            <button class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();runProxyWarrantyCheckSingle('${safeUrl}', '${safeName}')" title="Check qua Worker Proxy">⚡</button>
+            <button class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();openWarrantySiteModal('${editArg}', ${s.isDefault ? 'true' : 'false'}, '${safeName}', '${safeUrl}', '${(s.note||'').replace(/'/g, "\\'")}')" title="Sửa link">✏️</button>
+            <span class="badge badge-blue">Check ↗</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 };
 
-window.openWarrantySiteModal = (key = '') => {
-  const isEdit = !!key;
-  const data = isEdit ? (Array.isArray(customWarrantySites) ? customWarrantySites[Number(key)] : customWarrantySites[key]) : null;
+window.openWarrantySiteModal = (key = '', isDefault = false, defName = '', defUrl = '', defNote = '') => {
+  const isEdit = !!key || isDefault;
+  const data = key ? (Array.isArray(customWarrantySites) ? customWarrantySites[Number(key)] : customWarrantySites[key]) : null;
   document.getElementById('modal-ws-title').textContent = isEdit ? '✏️ Sửa web check bảo hành' : '🌐 Thêm web check bảo hành';
-  document.getElementById('ws-key').value = key;
-  document.getElementById('ws-name').value = data?.name || '';
-  document.getElementById('ws-url').value = data?.url || '';
-  document.getElementById('ws-note').value = data?.note || '';
+  document.getElementById('ws-key').value = key || '';
+  document.getElementById('ws-name').value = data?.name || defName || '';
+  document.getElementById('ws-url').value = data?.url || defUrl || '';
+  document.getElementById('ws-note').value = data?.note || defNote || '';
   document.getElementById('modal-warranty-site').classList.add('open');
   setTimeout(() => document.getElementById('ws-name')?.focus(), 50);
 };
 
 window.saveWarrantySite = async () => {
-  const name = document.getElementById('ws-name').value.trim();
-  let url = document.getElementById('ws-url').value.trim();
-  const note = document.getElementById('ws-note').value.trim();
-  const existingKey = document.getElementById('ws-key').value;
-  if (!name || !url) {
-    toast('Vui lòng nhập đầy đủ Tên hãng/NCC và Đường dẫn URL', 'error');
-    return;
-  }
+  const name = (document.getElementById('ws-name')?.value || '').trim();
+  let url = (document.getElementById('ws-url')?.value || '').trim();
+  const note = (document.getElementById('ws-note')?.value || '').trim();
+  const existingKey = (document.getElementById('ws-key')?.value || '').trim();
+
+  if (!name) { toast('Vui lòng nhập tên hãng / nhà phân phối', 'error'); return; }
+  if (!url) { toast('Vui lòng nhập đường dẫn URL tra cứu', 'error'); return; }
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
 
-  const key = existingKey || ('ws_' + Date.now().toString(36));
-  const payload = { id: key, name, url, note, updatedAt: Date.now() };
+  const key = existingKey || ('site_' + Date.now().toString(36));
+  const payload = { name, url, note, updatedAt: Date.now() };
+
   try {
-    if (Array.isArray(customWarrantySites)) {
+    if (!getCustomWarrantySiteEntries().length && !existingKey) {
+      const seeded = {};
+      DEFAULT_WARRANTY_SITES.forEach(ds => { seeded[ds.id] = { ...ds }; });
+      seeded[key] = payload;
+      await set(ref(db, 'warrantySites'), seeded);
+      customWarrantySites = seeded;
+    } else if (Array.isArray(customWarrantySites)) {
       const obj = {};
       customWarrantySites.forEach((s, idx) => { if (s) obj[String(idx)] = s; });
       obj[key] = payload;
@@ -4205,7 +4073,7 @@ window.saveWarrantySite = async () => {
       customWarrantySites = customWarrantySites || {};
       customWarrantySites[key] = payload;
     }
-    toast(existingKey ? 'Đã cập nhật web check bảo hành' : 'Đã lưu web check bảo hành lên Firebase', 'success');
+    toast(existingKey ? 'Đã cập nhật web check' : 'Đã lưu web check lên Firebase', 'success');
     closeModal('modal-warranty-site');
     renderWarrantySiteChips();
   } catch (e) {
@@ -4215,99 +4083,327 @@ window.saveWarrantySite = async () => {
 
 window.deleteWarrantySite = async (key) => {
   const s = Array.isArray(customWarrantySites) ? customWarrantySites[Number(key)] : customWarrantySites?.[key];
-  if (!confirm('Xóa trang tra cứu "' + (s?.name || '') + '" khỏi Firebase?')) return;
+  if (!confirm(`Xóa trang web check "${s?.name || key}"?`)) return;
   try {
     if (Array.isArray(customWarrantySites)) {
       const obj = {};
-      customWarrantySites.forEach((item, idx) => {
-        if (String(idx) !== String(key) && item) obj[String(idx)] = item;
-      });
+      customWarrantySites.forEach((item, idx) => { if (item && String(idx) !== String(key)) obj[String(idx)] = item; });
       await set(ref(db, 'warrantySites'), obj);
       customWarrantySites = obj;
     } else {
       await remove(ref(db, 'warrantySites/' + key));
       delete customWarrantySites[key];
     }
-    toast('Đã xóa web check bảo hành', 'success');
+    toast('Đã xóa web check', 'success');
     renderWarrantySiteChips();
   } catch (e) {
     toast('Lỗi xóa web check: ' + e.message, 'error');
   }
 };
 
-// ── QUẢN LÝ ĐƠN TIẾP NHẬN BẢO HÀNH (FIREBASE: warrantyTickets) ──
-window.renderWarrantyTicketsTable = () => {
-  const wrap = document.getElementById('wt-table-wrap');
-  if (!wrap) return;
-  const q = (document.getElementById('wt-search')?.value || '').toLowerCase().trim();
-  const stFilter = document.getElementById('wt-filter-status')?.value || wtFilterStatus || 'all';
+window.copyCurrentWarrantyCode = async () => {
+  const val = (document.getElementById('war-search')?.value || '').trim();
+  if (!val) { toast('Chưa có mã S/N để copy', 'error'); return; }
+  try {
+    await navigator.clipboard.writeText(val);
+    toast('Đã copy S/N: ' + val, 'success');
+  } catch (e) {
+    toast('Không thể copy tự động, hãy copy thủ công', 'error');
+  }
+};
 
-  let list = Object.entries(allWarrantyTickets || {}).filter(([k, t]) => {
-    if (!t) return false;
-    if (stFilter === 'active' && t.status === 'returned') return false;
-    if (stFilter !== 'all' && stFilter !== 'active' && t.status !== stFilter) return false;
-    if (q) {
-      const hay = `${t.customerName||''} ${t.phone||''} ${t.productName||''} ${t.sn||''} ${t.issue||''} ${t.note||''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+function buildWarrantyTargetUrl(url, sn) {
+  if (!url) return '';
+  if (sn && url.includes('{SN}')) return url.replace(/\{SN\}/g, encodeURIComponent(sn));
+  return url;
+}
+
+window.openWarrantySite = async (url, name = '') => {
+  const val = (document.getElementById('war-search')?.value || '').trim();
+  if (val) {
+    try { await navigator.clipboard.writeText(val); } catch (e) {}
+  }
+  const target = buildWarrantyTargetUrl(url, val);
+  window.open(target, '_blank', 'noopener');
+  toast(`Mở ${name || 'trang check'}${val ? ' (đã copy S/N: ' + val + ')' : ''}`, 'success');
+};
+
+window.openAllDefaultDistributors = async () => {
+  const val = (document.getElementById('war-search')?.value || '').trim();
+  if (val) {
+    try { await navigator.clipboard.writeText(val); } catch (e) {}
+  }
+  const sites = getAllWarrantySites();
+  sites.forEach(s => window.open(buildWarrantyTargetUrl(s.url, val), '_blank', 'noopener'));
+  toast(`Đã mở ${sites.length} trang tra cứu NPP` + (val ? ' (đã copy S/N: ' + val + ')' : ''), 'success');
+};
+
+window.resetWarrantySitesToDefault = async () => {
+  if (!confirm('Khôi phục danh sách nhà phân phối về mặc định trên Firebase?')) return;
+  try {
+    await remove(ref(db, 'warrantySites'));
+    customWarrantySites = {};
+    toast('Đã khôi phục danh sách mặc định', 'success');
+    renderWarrantySiteChips();
+  } catch (e) {
+    toast('Lỗi khôi phục: ' + e.message, 'error');
+  }
+};
+
+window.checkWarrantySimultaneous = async (copyCode = true) => {
+  const raw = (document.getElementById('war-search')?.value || '').trim();
+  if (!raw) { toast('Vui lòng nhập hoặc bắn mã S/N / mã hàng', 'error'); return; }
+  if (copyCode) {
+    try { await navigator.clipboard.writeText(raw); } catch (e) {}
+  }
+  searchWarranty(raw, copyCode);
+  await runProxyWarrantyCheckAll();
+};
+
+async function fetchWarrantyViaProxy(siteUrl, sn) {
+  const u = new URL(WARRANTY_PROXY_URL);
+  u.searchParams.set('url', siteUrl);
+  if (sn) u.searchParams.set('sn', sn);
+  const resp = await fetch(u.toString(), { method: 'GET' });
+  const data = await resp.json().catch(() => ({ ok: false, error: 'Phản hồi không phải JSON' }));
+  return data;
+}
+
+window.runProxyWarrantyCheckSingle = async (siteUrl, siteName) => {
+  const sn = (document.getElementById('war-search')?.value || '').trim();
+  const box = document.getElementById('war-proxy-results');
+  if (!box) return;
+  box.innerHTML = `<div class="war-checker-result"><div class="spinner"></div> Đang kiểm tra <b>${siteName}</b> qua Worker Proxy...</div>`;
+  try {
+    const r = await fetchWarrantyViaProxy(siteUrl, sn);
+    const cls = r.hasCaptcha ? 'warn' : (r.ok ? 'ok' : 'err');
+    box.innerHTML = `
+      <div class="war-checker-result">
+        <div style="font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:6px">⚡ Kết quả Proxy — ${siteName}</div>
+        <div class="proxy-result-grid">
+          <div class="proxy-result-card ${cls}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <b>${siteName}</b>
+              <span class="badge ${r.hasCaptcha ? 'badge-orange' : (r.ok ? 'badge-green' : 'badge-red')}">${r.hasCaptcha ? 'Có Captcha/Bot' : ('HTTP ' + (r.status || 'ERR'))}</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:4px;word-break:break-all">${r.finalUrl || siteUrl}</div>
+            <div class="proxy-snippet">${(r.snippet || r.error || 'Không có nội dung xem trước').replace(/</g, '&lt;')}</div>
+          </div>
+        </div>
+      </div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="war-checker-result"><span class="text-danger">Lỗi gọi Proxy: ${e.message}</span></div>`;
+  }
+};
+
+window.runProxyWarrantyCheckAll = async () => {
+  const sn = (document.getElementById('war-search')?.value || '').trim();
+  const box = document.getElementById('war-proxy-results');
+  if (!box) return;
+  const sites = getAllWarrantySites();
+  if (!sites.length) return;
+  box.innerHTML = `<div class="war-checker-result"><div style="display:flex;align-items:center;gap:8px;font-size:13px"><div class="spinner"></div> Đang kiểm tra song song ${sites.length} trang qua Worker Proxy...</div></div>`;
+
+  const settled = await Promise.all(sites.map(async (s) => {
+    try {
+      const r = await fetchWarrantyViaProxy(s.url, sn);
+      return { site: s, data: r };
+    } catch (e) {
+      return { site: s, data: { ok: false, error: e.message } };
     }
+  }));
+
+  box.innerHTML = `
+    <div class="war-checker-result">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <div style="font-size:12px;font-weight:700;color:var(--blue-dark)">⚡ Kết quả kiểm tra đồng thời qua Cloudflare Worker Proxy${sn ? ' · Mã: <span class="mono">' + sn + '</span>' : ''}</div>
+        <span style="font-size:11px;color:var(--text-3)">Nếu trang có Captcha/SPA, bấm "Mở tab ↗" để tra trực tiếp</span>
+      </div>
+      <div class="proxy-result-grid">
+        ${settled.map(({ site, data }) => {
+          const cls = data.hasCaptcha ? 'warn' : (data.ok ? 'ok' : 'err');
+          const badge = data.hasCaptcha ? 'Captcha/Bot' : (data.ok ? ('HTTP ' + (data.status || 200)) : 'Lỗi');
+          const badgeCls = data.hasCaptcha ? 'badge-orange' : (data.ok ? 'badge-green' : 'badge-red');
+          return `
+            <div class="proxy-result-card ${cls}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <b style="color:var(--text)">${site.name}</b>
+                <span class="badge ${badgeCls}">${badge}</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${data.finalUrl || site.url}</div>
+              <div class="proxy-snippet">${(data.snippet || data.error || 'Không có dữ liệu').replace(/</g, '&lt;')}</div>
+              <div style="margin-top:6px;text-align:right">
+                <button class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px" onclick="openWarrantySite('${(site.url||'').replace(/'/g, "\\'")}', '${(site.name||'').replace(/'/g, "\\'")}')">Mở tab ↗</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+};
+
+window.searchWarranty = (q, showToastIfEmpty = false) => {
+  const resEl = document.getElementById('war-result');
+  if (!resEl) return;
+  const raw = (q || '').trim();
+  if (!raw) {
+    resEl.innerHTML = '';
+    if (showToastIfEmpty) toast('Vui lòng nhập hoặc bắn mã S/N / mã hàng', 'error');
+    return;
+  }
+  const tokens = raw.split(/[\r\n,;]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
+  const matchTokens = (str) => tokens.some(t => (str || '').toLowerCase().includes(t));
+
+  const snMatches = Object.values(allSerials).filter(s => s && (
+    matchTokens(s.sn) || matchTokens(s.barcode) || matchTokens(s.productName)
+  )).slice(0, 20);
+
+  const ticketMatches = Object.entries(allWarrantyTickets || {}).filter(([, t]) => t && (
+    matchTokens(t.sn) || matchTokens(t.productName) || matchTokens(t.customerName)
+  )).slice(0, 12);
+
+  const prodMatches = Object.entries(allProducts).filter(([k, p]) => p && p.name && (
+    matchTokens(p.barcode) || matchTokens(p.code) || matchTokens(k) || matchTokens(p.name)
+  )).slice(0, 15);
+
+  let html = '<div class="war-checker-result">';
+
+  if (snMatches.length) {
+    html += `<div style="font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:8px">📦 Lịch sử Serial Number tại Máy tính An Thái (${snMatches.length})</div>`;
+    html += `<div class="table-scroll"><table style="margin-bottom:12px"><thead><tr>
+      <th>Serial (S/N)</th><th>Sản phẩm</th><th>Trạng thái</th><th>Khách hàng / Đơn</th><th>Bảo hành</th><th>Thời gian</th>
+    </tr></thead><tbody>`;
+    snMatches.forEach(s => {
+      const p = allProducts[s.productKey] || {};
+      const warText = s.warranty || p.warranty || '--';
+      const isSold = s.status === 'sold';
+      html += `<tr>
+        <td class="mono" style="font-weight:700">${s.sn}</td>
+        <td style="font-weight:600">${s.productName || p.name || '--'}</td>
+        <td><span class="badge ${isSold ? 'badge-orange' : 'badge-green'}">${isSold ? 'Đã bán' : 'Trong kho'}</span></td>
+        <td>${isSold ? `<b>${s.customerName || 'Khách lẻ'}</b> <span class="mono" style="font-size:11px;color:var(--blue)">${s.orderCode || ''}</span>` : `NCC: ${s.supplierName || p.distributor || '--'}`}</td>
+        <td>${warText}</td>
+        <td style="font-size:11px;color:var(--text-3)">${fmtDate(isSold ? s.soldAt : s.importedAt)}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+  }
+
+  if (ticketMatches.length) {
+    html += `<div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:8px">🔧 Đơn tiếp nhận bảo hành khớp mã (${ticketMatches.length})</div>`;
+    html += ticketMatches.map(([k, t]) => {
+      const meta = WT_STATUS_META[t.status] || WT_STATUS_META.received;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;flex-wrap:wrap">
+        <div>
+          <span class="mono" style="font-weight:700;color:var(--blue)">${t.sn || 'No S/N'}</span> · <b>${t.productName}</b> — Khách: ${t.customerName} (${t.customerPhone || '--'})
+          <div style="font-size:11px;color:var(--text-3)">Lỗi: ${t.issue || '--'} · ${t.note || ''}</div>
+        </div>
+        <div class="flex-gap">
+          <span class="badge ${meta.cls}">${meta.label}</span>
+          <button class="btn btn-outline btn-sm" onclick="openWarrantyTicketModal('${k}')">Sửa</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  if (prodMatches.length && !snMatches.length) {
+    html += `<div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">🏷️ Sản phẩm / Mã hàng khớp trong kho (${prodMatches.length})</div>`;
+    html += prodMatches.map(([k, p]) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:12px">
+        <div><b>${p.name}</b> <span class="text-muted">· Mã: ${p.code || k} · Tồn: ${p.stock||0} · BH: ${p.warranty||'--'}</span></div>
+        <button class="btn btn-outline btn-sm" onclick="openSnModal('${k}')">🏷️ SN</button>
+      </div>
+    `).join('');
+  }
+
+  if (!snMatches.length && !ticketMatches.length && !prodMatches.length) {
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:700;color:var(--orange)">Chưa tìm thấy mã "${raw}" trong dữ liệu nội bộ An Thái</div>
+        <div style="font-size:12px;color:var(--text-3)">Bạn có thể bấm <b>⚡ Check qua Proxy (cùng lúc)</b> hoặc tạo đơn tiếp nhận bảo hành mới.</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openWarrantyTicketModal('', '${raw.replace(/'/g, "\\'")}')">+ Tạo đơn BH với mã này</button>
+    </div>`;
+  }
+
+  html += '</div>';
+  resEl.innerHTML = html;
+};
+
+window.renderWarrantyTicketsTable = () => {
+  const statsEl = document.getElementById('wt-stats');
+  const wrapEl = document.getElementById('wt-table-wrap');
+  if (!wrapEl) return;
+
+  const entries = Object.entries(allWarrantyTickets || {}).filter(([, t]) => t && t.productName);
+  const totalCount = entries.length;
+  const activeCount = entries.filter(([, t]) => t.status !== 'returned').length;
+  const sentCount = entries.filter(([, t]) => t.status === 'sent_vendor').length;
+  const doneCount = entries.filter(([, t]) => t.status === 'done').length;
+
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat-card"><div class="stat-label">Tổng đơn BH</div><div class="stat-value">${fmtN(totalCount)}</div></div>
+      <div class="stat-card orange"><div class="stat-label">Đang xử lý</div><div class="stat-value">${fmtN(activeCount)}</div></div>
+      <div class="stat-card"><div class="stat-label">Đã gửi hãng/NPP</div><div class="stat-value">${fmtN(sentCount)}</div></div>
+      <div class="stat-card green"><div class="stat-label">Đã xong chờ trả</div><div class="stat-value">${fmtN(doneCount)}</div></div>
+    `;
+  }
+
+  const q = (document.getElementById('wt-search')?.value || '').toLowerCase().trim();
+  const filtered = entries.filter(([, t]) => {
+    if (wtStatusFilter !== 'all' && (t.status || 'received') !== wtStatusFilter) return false;
+    if (q && !(t.customerName||'').toLowerCase().includes(q) && !(t.customerPhone||'').includes(q) && !(t.sn||'').toLowerCase().includes(q) && !(t.productName||'').toLowerCase().includes(q)) return false;
     return true;
   }).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
 
-  if (!list.length) {
-    wrap.innerHTML = `<div class="empty-state" style="padding:28px"><div class="icon">🛠️</div>Chưa có đơn bảo hành nào phù hợp</div>`;
+  if (!filtered.length) {
+    wrapEl.innerHTML = '<div class="empty-state"><div class="icon">🔧</div>Chưa có đơn bảo hành nào</div>';
     return;
   }
 
-  wrap.innerHTML = `
-    <table>
-      <thead><tr>
-        <th>Ngày nhận</th>
-        <th>Khách hàng</th>
-        <th>Sản phẩm / S/N</th>
-        <th>Tình trạng lỗi</th>
-        <th>Hẹn trả</th>
-        <th>Trạng thái</th>
-        <th style="text-align:center">Thao tác</th>
-      </tr></thead>
-      <tbody>
-        ${list.map(([k, t]) => {
-          const meta = WT_STATUS_META[t.status] || WT_STATUS_META.received;
-          return `
-          <tr>
-            <td style="font-size:12px;color:var(--text-3);white-space:nowrap">${fmtDate(t.createdAt)}</td>
-            <td>
-              <div style="font-weight:600">${t.customerName || 'Khách lẻ'}</div>
-              <div style="font-size:11px;color:var(--text-3)">${t.phone || '--'}</div>
-            </td>
-            <td>
-              <div style="font-weight:600">${t.productName || '--'}</div>
-              ${t.sn ? `<div class="mono" style="font-size:11px;color:var(--blue-dark)">S/N: ${t.sn}</div>` : ''}
-            </td>
-            <td style="font-size:12px;max-width:220px">
-              <div>${t.issue || '--'}</div>
-              ${t.note ? `<div style="font-size:11px;color:var(--text-3);margin-top:2px">📝 ${t.note}</div>` : ''}
-            </td>
-            <td style="font-size:12px;white-space:nowrap">${t.dueDate || '--'}</td>
-            <td><span class="badge ${meta.badge}">${meta.label}</span></td>
-            <td style="text-align:center;white-space:nowrap">
-              <button class="btn btn-outline btn-sm" onclick="openWarrantyTicketModal('${k}')" title="Sửa / cập nhật trạng thái">✏️</button>
-              <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteWarrantyTicket('${k}')" title="Xóa">🗑</button>
-            </td>
-          </tr>`;
-        }).join('')}
-      </tbody>
-    </table>`;
+  wrapEl.innerHTML = `<table>
+    <thead><tr>
+      <th>Ngày nhận</th><th>Khách hàng</th><th>Sản phẩm</th><th>Serial (S/N)</th>
+      <th>Tình trạng lỗi</th><th>Trạng thái</th><th>Hẹn trả</th><th style="text-align:center">Thao tác</th>
+    </tr></thead>
+    <tbody>
+      ${filtered.map(([k, t]) => {
+        const meta = WT_STATUS_META[t.status] || WT_STATUS_META.received;
+        return `<tr>
+          <td style="font-size:12px;color:var(--text-3);white-space:nowrap">${fmtDate(t.createdAt)}</td>
+          <td><div style="font-weight:600">${t.customerName || '--'}</div><div style="font-size:11px;color:var(--text-3)">${t.customerPhone || ''}</div></td>
+          <td style="font-weight:600">${t.productName}</td>
+          <td class="mono">${t.sn || '--'}</td>
+          <td style="font-size:12px;max-width:200px">${t.issue || '--'}${t.note ? '<div style="font-size:11px;color:var(--text-3)">'+t.note+'</div>' : ''}</td>
+          <td>
+            <select onchange="quickUpdateWarrantyStatus('${k}', this.value)" style="padding:4px 8px;font-size:12px;border-radius:6px">
+              <option value="received" ${t.status==='received'?'selected':''}>Mới nhận</option>
+              <option value="checking" ${t.status==='checking'?'selected':''}>Đang kiểm tra</option>
+              <option value="sent_vendor" ${t.status==='sent_vendor'?'selected':''}>Đã gửi hãng/NPP</option>
+              <option value="done" ${t.status==='done'?'selected':''}>Đã xong</option>
+              <option value="returned" ${t.status==='returned'?'selected':''}>Đã trả khách</option>
+            </select>
+            <div style="margin-top:3px"><span class="badge ${meta.cls}">${meta.label}</span></div>
+          </td>
+          <td style="font-size:12px;white-space:nowrap">${t.dueDate || '--'}</td>
+          <td style="text-align:center;white-space:nowrap">
+            <button class="btn btn-outline btn-sm" onclick="openWarrantyTicketModal('${k}')">✏️</button>
+            <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteWarrantyTicket('${k}')">🗑</button>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
 };
 
-window.openWarrantyTicketModal = (key = '') => {
-  const isEdit = !!key;
-  const t = isEdit ? allWarrantyTickets[key] : null;
-  document.getElementById('modal-wt-title').textContent = isEdit ? '✏️ Cập nhật đơn bảo hành' : '🔧 Tiếp nhận đơn bảo hành';
-  document.getElementById('wt-key').value = key;
+window.openWarrantyTicketModal = (key = '', presetSn = '') => {
+  const t = key ? allWarrantyTickets[key] : null;
+  document.getElementById('modal-wt-title').textContent = key ? '✏️ Sửa đơn bảo hành' : '🔧 Tiếp nhận đơn bảo hành';
+  document.getElementById('wt-key').value = key || '';
   document.getElementById('wt-customer').value = t?.customerName || '';
-  document.getElementById('wt-phone').value = t?.phone || '';
+  document.getElementById('wt-phone').value = t?.customerPhone || '';
   document.getElementById('wt-product').value = t?.productName || '';
-  document.getElementById('wt-sn').value = t?.sn || '';
+  document.getElementById('wt-sn').value = t?.sn || presetSn || '';
   document.getElementById('wt-issue').value = t?.issue || '';
   document.getElementById('wt-status').value = t?.status || 'received';
   document.getElementById('wt-due').value = t?.dueDate || '';
@@ -4317,206 +4413,72 @@ window.openWarrantyTicketModal = (key = '') => {
 };
 
 window.saveWarrantyTicket = async () => {
-  const customerName = document.getElementById('wt-customer').value.trim();
-  const productName = document.getElementById('wt-product').value.trim();
-  if (!customerName || !productName) {
-    toast('Vui lòng nhập Tên khách hàng và Sản phẩm', 'error');
-    return;
-  }
-  const existingKey = document.getElementById('wt-key').value;
+  const customerName = (document.getElementById('wt-customer')?.value || '').trim();
+  const productName = (document.getElementById('wt-product')?.value || '').trim();
+  const issue = (document.getElementById('wt-issue')?.value || '').trim();
+  if (!customerName) { toast('Vui lòng nhập tên khách hàng', 'error'); return; }
+  if (!productName) { toast('Vui lòng nhập tên sản phẩm', 'error'); return; }
+  if (!issue) { toast('Vui lòng nhập tình trạng lỗi', 'error'); return; }
+
+  const existingKey = (document.getElementById('wt-key')?.value || '').trim();
+  const existing = existingKey ? (allWarrantyTickets[existingKey] || {}) : {};
   const now = Date.now();
-  const key = existingKey || ('wt_' + now.toString(36));
-  const prev = existingKey ? (allWarrantyTickets[existingKey] || {}) : {};
-  const record = {
-    ...prev,
+  const ticket = {
+    ...existing,
     customerName,
-    phone: document.getElementById('wt-phone').value.trim(),
+    customerPhone: (document.getElementById('wt-phone')?.value || '').trim(),
     productName,
-    sn: document.getElementById('wt-sn').value.trim(),
-    issue: document.getElementById('wt-issue').value.trim(),
-    status: document.getElementById('wt-status').value || 'received',
-    dueDate: document.getElementById('wt-due').value || '',
-    note: document.getElementById('wt-note').value.trim(),
-    createdAt: prev.createdAt || now,
+    sn: (document.getElementById('wt-sn')?.value || '').trim(),
+    issue,
+    status: document.getElementById('wt-status')?.value || 'received',
+    dueDate: document.getElementById('wt-due')?.value || '',
+    note: (document.getElementById('wt-note')?.value || '').trim(),
+    createdAt: existing.createdAt || now,
     updatedAt: now
   };
-  await set(ref(db, 'warrantyTickets/' + key), record);
-  allWarrantyTickets[key] = record;
-  closeModal('modal-warranty-ticket');
-  toast(existingKey ? 'Đã cập nhật đơn bảo hành' : 'Đã tiếp nhận đơn bảo hành mới', 'success');
-  renderWarrantyTicketsTable();
+
+  try {
+    if (existingKey) {
+      await set(ref(db, 'warrantyTickets/' + existingKey), ticket);
+      allWarrantyTickets[existingKey] = ticket;
+    } else {
+      const r = push(ref(db, 'warrantyTickets'));
+      await set(r, ticket);
+      allWarrantyTickets[r.key] = ticket;
+    }
+    toast('Đã lưu đơn bảo hành', 'success');
+    closeModal('modal-warranty-ticket');
+    renderWarrantyTicketsTable();
+  } catch (e) {
+    toast('Lỗi lưu đơn bảo hành: ' + e.message, 'error');
+  }
+};
+
+window.quickUpdateWarrantyStatus = async (key, status) => {
+  const t = allWarrantyTickets[key];
+  if (!t) return;
+  try {
+    await update(ref(db, 'warrantyTickets/' + key), { status, updatedAt: Date.now() });
+    t.status = status;
+    t.updatedAt = Date.now();
+    toast('Đã cập nhật trạng thái bảo hành', 'success');
+    renderWarrantyTicketsTable();
+  } catch (e) {
+    toast('Lỗi cập nhật trạng thái: ' + e.message, 'error');
+  }
 };
 
 window.deleteWarrantyTicket = async (key) => {
   const t = allWarrantyTickets[key];
-  if (!confirm('Xóa đơn bảo hành của "' + (t?.customerName || '') + '"?')) return;
-  await remove(ref(db, 'warrantyTickets/' + key));
-  delete allWarrantyTickets[key];
-  toast('Đã xóa đơn bảo hành', 'success');
-  renderWarrantyTicketsTable();
-};
-
-window.copyCurrentWarrantyCode = async () => {
-  const val = (document.getElementById('war-search')?.value || '').trim();
-  if (!val) { toast('Chưa có mã Serial để copy', 'error'); return; }
+  if (!confirm(`Xóa đơn bảo hành của "${t?.customerName || 'khách'}" (${t?.productName || ''})?`)) return;
   try {
-    await navigator.clipboard.writeText(val);
-    toast('Đã copy mã S/N: ' + val, 'success');
+    await remove(ref(db, 'warrantyTickets/' + key));
+    delete allWarrantyTickets[key];
+    toast('Đã xóa đơn bảo hành', 'success');
+    renderWarrantyTicketsTable();
   } catch (e) {
-    toast('Không tự copy được, hãy bôi đen mã để copy', 'error');
+    toast('Lỗi xóa đơn bảo hành: ' + e.message, 'error');
   }
 };
-
-window.openWarrantySite = async (url, siteName) => {
-  const val = (document.getElementById('war-search')?.value || '').trim();
-  if (val) {
-    try {
-      await navigator.clipboard.writeText(val);
-      toast('Đã copy S/N "' + val + '" — dán (Ctrl+V) vào ' + siteName, 'success');
-    } catch (e) {}
-  }
-  window.open(url, '_blank', 'noopener');
-};
-
-window.openAllDefaultDistributors = async () => {
-  const val = (document.getElementById('war-search')?.value || '').trim();
-  if (val) {
-    try { await navigator.clipboard.writeText(val); } catch (e) {}
-  }
-  DEFAULT_WARRANTY_SITES.forEach(s => window.open(s.url, '_blank', 'noopener'));
-  toast('Đã mở 8 trang tra cứu NPP' + (val ? ' (đã copy S/N: ' + val + ')' : ''), 'success');
-};
-
-window.searchWarranty = (q, fromEnter = false) => {
-  const el = document.getElementById('war-results'); if (!el) return;
-  const raw = (q || '').trim();
-  if (!raw) {
-    el.innerHTML = `<div style="font-size:12px;color:var(--text-3);padding:4px 2px">💡 Nhập/bắn mã S/N vào ô trên để kiểm tra thông tin nhập/bán & thời hạn bảo hành tại cửa hàng. Mã S/N sẽ tự động được copy khi bạn bấm vào thẻ nhà phân phối để dán (Ctrl+V) ngay!</div>`;
-    return;
-  }
-  const ql = raw.toLowerCase();
-
-  if (fromEnter) {
-    navigator.clipboard?.writeText(raw).catch(()=>{});
-  }
-
-  const snMatches = Object.values(allSerials).filter(s => s && (
-    (s.sn || '').toLowerCase().includes(ql) ||
-    (s.barcode || '').toLowerCase().includes(ql) ||
-    (s.productName || '').toLowerCase().includes(ql)
-  )).slice(0, 15);
-
-  const ticketMatches = Object.entries(allWarrantyTickets || {}).filter(([, t]) => t && (
-    (t.sn || '').toLowerCase().includes(ql) ||
-    (t.productName || '').toLowerCase().includes(ql) ||
-    (t.customerName || '').toLowerCase().includes(ql)
-  )).slice(0, 10);
-
-  const prodMatches = Object.entries(allProducts).filter(([k, p]) => p && p.name && (
-    (p.barcode || '').toLowerCase().includes(ql) ||
-    (p.code || '').toLowerCase().includes(ql) ||
-    p.name.toLowerCase().includes(ql)
-  )).slice(0, 10);
-
-  let htmlOut = '';
-
-  if (snMatches.length) {
-    htmlOut += `
-      <div class="war-checker-result">
-        <div style="font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:6px">🏷️ Kết quả khớp mã Serial (S/N) trong hệ thống An Thái:</div>
-        <div class="table-scroll">
-        <table style="width:100%;border:1px solid var(--border);border-radius:8px;overflow:hidden">
-          <thead><tr>
-            <th>Serial (S/N)</th>
-            <th>Sản phẩm</th>
-            <th>Trạng thái</th>
-            <th>Nguồn nhập</th>
-            <th>Khách mua / Ngày bán</th>
-            <th>Bảo hành An Thái</th>
-          </tr></thead>
-          <tbody>
-            ${snMatches.map(s => {
-              const prod = allProducts[s.productKey] || {};
-              const warText = s.warranty || prod.warranty || 'Chưa cấu hình';
-              const expDate = s.status === 'sold' ? calcWarrantyExpiry(s.soldAt, warText) : null;
-              const isValid = expDate ? expDate.getTime() >= Date.now() : null;
-              return `<tr>
-                <td class="mono" style="font-weight:700;color:var(--blue)">${s.sn}</td>
-                <td style="font-weight:600">${s.productName || prod.name || '--'}</td>
-                <td>${s.status === 'sold'
-                  ? '<span class="badge badge-orange">Đã bán</span>'
-                  : '<span class="badge badge-green">Trong kho</span>'}</td>
-                <td style="font-size:12px">
-                  <div><b>${s.supplierName || prod.distributor || 'Không rõ NCC'}</b></div>
-                  <div style="color:var(--text-3)">${s.importedAt ? fmtDate(s.importedAt) : (prod.importDate || '')}</div>
-                </td>
-                <td style="font-size:12px">
-                  ${s.status === 'sold'
-                    ? `<div><b>${s.customerName || 'Khách lẻ'}</b> ${s.customerPhone ? '(' + s.customerPhone + ')' : ''}</div>
-                       <div style="color:var(--text-3)">${fmtDate(s.soldAt)} · <span class="mono">${s.orderCode || ''}</span></div>`
-                    : '<span class="text-muted">Chưa xuất bán</span>'}
-                </td>
-                <td style="font-size:12px">
-                  <span class="badge badge-blue">${warText}</span>
-                  ${expDate ? `<div style="margin-top:3px;font-weight:600;color:${isValid ? 'var(--green)' : 'var(--red)'}">
-                    ${isValid ? 'Còn BH đến ' : 'Hết BH từ '}${expDate.toLocaleDateString('vi-VN')}
-                  </div>` : ''}
-                </td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>
-        </div>
-      </div>`;
-  }
-
-  if (ticketMatches.length) {
-    htmlOut += `
-      <div class="war-checker-result">
-        <div style="font-size:12px;font-weight:700;color:var(--orange);margin-bottom:6px">🛠️ Đơn bảo hành tại cửa hàng khớp mã "${raw}":</div>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          ${ticketMatches.map(([tk, t]) => {
-            const meta = WT_STATUS_META[t.status] || WT_STATUS_META.received;
-            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:6px 10px;background:var(--bg);border-radius:6px">
-              <span><b>${t.productName}</b> (${t.sn || '--'}) · Khách: ${t.customerName}</span>
-              <span class="badge ${meta.badge}">${meta.label}</span>
-            </div>`;
-          }).join('')}
-        </div>
-      </div>`;
-  }
-
-  if (prodMatches.length) {
-    htmlOut += `
-      <div class="war-checker-result">
-        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">📦 Thông tin sản phẩm & thời hạn bảo hành chuẩn trong kho:</div>
-        <div class="table-scroll">
-        <table style="width:100%;border:1px solid var(--border);border-radius:8px;overflow:hidden">
-          <thead><tr><th>Mã vạch / SKU</th><th>Sản phẩm</th><th>Bảo hành</th><th style="text-align:center">Tồn</th><th style="text-align:right">Giá bán</th></tr></thead>
-          <tbody>${prodMatches.map(([k, p]) => `
-            <tr onclick="editProduct('${k}')" style="cursor:pointer">
-              <td class="mono" style="font-size:12px">${p.barcode || '--'}</td>
-              <td style="font-weight:600">${p.name}</td>
-              <td>${p.warranty ? `<span class="badge badge-blue">${p.warranty}</span>` : '<span class="text-muted">--</span>'}</td>
-              <td style="text-align:center">${p.stock || 0}</td>
-              <td style="text-align:right" class="price-tag">${fmt(p.price)}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
-        </div>
-      </div>`;
-  }
-
-  if (!snMatches.length && !ticketMatches.length && !prodMatches.length) {
-    htmlOut = `<div style="margin-top:10px;padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;color:#9a3412">
-      ⚠️ Chưa tìm thấy mã <b>"${raw}"</b> trong dữ liệu nội bộ của Máy tính An Thái. Bấm vào một trong 8 nhà phân phối bên dưới để đối chiếu ngay (mã S/N sẽ được tự động copy)!
-    </div>`;
-  }
-
-  el.innerHTML = htmlOut;
-};
-
 </script>
-
-
 </body></html>
