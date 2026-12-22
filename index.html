@@ -228,6 +228,35 @@
   .flex-gap { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .ml-auto { margin-left:auto; }
   .print-only { display:none; }
+
+  /* ── SERIAL NUMBER (SN) & BARCODE ── */
+  .sn-tag {
+    display:inline-flex; align-items:center; gap:5px;
+    background:var(--blue-light); color:var(--blue-dark);
+    border:1px solid #bfdbfe; border-radius:6px;
+    padding:2px 7px; font-size:11px; font-family:monospace; font-weight:600;
+  }
+  .sn-tag.sold { background:var(--orange-light); color:var(--orange); border-color:#fed7aa; }
+  .sn-tag button {
+    background:none; border:none; color:inherit; cursor:pointer;
+    font-size:13px; line-height:1; padding:0 1px; font-weight:700;
+  }
+  .sn-tag button:hover { color:var(--red); }
+  .barcode-input-wrap {
+    display:flex; align-items:center; gap:8px;
+    background:#fff; border:1.5px solid var(--blue);
+    border-radius:10px; padding:6px 12px;
+  }
+  .barcode-input-wrap input {
+    border:none !important; flex:1; padding:4px 0 !important;
+    font-size:14px; font-family:monospace; outline:none;
+  }
+  .sn-modal-list {
+    display:flex; flex-wrap:wrap; gap:6px; max-height:220px;
+    overflow-y:auto; padding:10px; background:var(--bg);
+    border:1px solid var(--border); border-radius:8px; margin-top:8px;
+  }
+
   @media print {
     .sidebar, .topbar, .no-print { display:none !important; }
     .main { margin-left:0 !important; }
@@ -625,6 +654,45 @@
   </div>
 </div>
 
+<!-- MODAL CẬP NHẬT SERIAL NUMBER (SN) -->
+<div class="modal-overlay" id="modal-sn">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3 id="modal-sn-title">🏷️ Cập nhật Serial Number (SN)</h3>
+      <button class="btn-close" onclick="closeModal('modal-sn')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="sn-product-info" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;"></div>
+      <div class="form-group">
+        <label>Quét / Nhập mã Serial (bấm Enter hoặc nút Thêm sau mỗi lần bắn)</label>
+        <div class="barcode-input-wrap">
+          <span style="font-size:18px">📟</span>
+          <input type="text" id="sn-scan-input" placeholder="Đặt con trỏ ở đây và bắn mã SN..." autocomplete="off"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addSnInModal();}">
+          <button class="btn btn-primary btn-sm" onclick="addSnInModal()">+ Thêm</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:5px">
+          💡 Máy bắn mã vạch tự động gửi Enter sau mỗi lần quét. Bạn có thể bắn liên tiếp đủ số lượng tồn kho.
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+        <span style="font-size:12px;font-weight:700;color:var(--text-2)" id="sn-count-label">Danh sách SN trong kho: 0</span>
+        <button class="btn btn-outline btn-sm" onclick="toggleSoldSnList()" id="sn-toggle-sold-btn" style="font-size:11px;padding:3px 8px">Hiện SN đã bán (0)</button>
+      </div>
+      <div class="sn-modal-list" id="sn-in-stock-list"></div>
+      <div id="sn-sold-section" style="display:none;margin-top:10px">
+        <div style="font-size:11px;font-weight:600;color:var(--text-3);margin-bottom:4px">SN đã bán trước đó:</div>
+        <div class="sn-modal-list" id="sn-sold-list" style="max-height:130px"></div>
+      </div>
+      <input type="hidden" id="sn-product-key">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-sn')">Đóng</button>
+      <button class="btn btn-success" onclick="saveSnModal()">💾 Lưu danh sách SN</button>
+    </div>
+  </div>
+</div>
+
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -656,6 +724,7 @@ let allSuppliers = {};
 let allOrders = {};
 let allImportReceipts = {};
 let allReturns = {};
+let allSerials = {};
 let cart = [];
 let selectedCustomer = null;
 let editingOrderKey = null;
@@ -719,7 +788,8 @@ window.exportBackupJSON = () => {
       suppliers: allSuppliers,
       orders: allOrders,
       importReceipts: allImportReceipts,
-      returns: allReturns
+      returns: allReturns,
+      serials: allSerials
     };
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -741,13 +811,14 @@ window.exportBackupJSON = () => {
 // ── DATA LOAD ──
 async function loadAllData() {
   try {
-    const [pSnap, cSnap, sSnap, oSnap, iSnap, rSnap] = await Promise.all([
+    const [pSnap, cSnap, sSnap, oSnap, iSnap, rSnap, snSnap] = await Promise.all([
       get(ref(db, 'products')),
       get(ref(db, 'customers')),
       get(ref(db, 'suppliers')),
       get(ref(db, 'orders')),
       get(ref(db, 'importReceipts')),
-      get(ref(db, 'returns'))
+      get(ref(db, 'returns')),
+      get(ref(db, 'serials'))
     ]);
     allProducts = pSnap.val() || {};
     allCustomers = cSnap.val() || {};
@@ -755,6 +826,7 @@ async function loadAllData() {
     allOrders = oSnap.val() || {};
     allImportReceipts = iSnap.val() || {};
     allReturns = rSnap.val() || {};
+    allSerials = snSnap.val() || {};
     await loadGroups();
     navigate('dashboard');
   } catch (e) {
@@ -840,6 +912,177 @@ function findByScanCode(code) {
   }
   return null;
 }
+
+
+// ── QUẢN LÝ CẬP NHẬT SERIAL NUMBER (SN) CHO SẢN PHẨM ──
+window._editingSnList = [];
+window._removedSnKeys = [];
+
+window.getProductSerialStats = (productKey) => {
+  let inStock = 0, sold = 0;
+  Object.values(allSerials).forEach(s => {
+    if (!s || s.productKey !== productKey) return;
+    if (s.status === 'sold') sold++;
+    else inStock++;
+  });
+  return { inStock, sold, total: inStock + sold };
+};
+
+window.openSnModal = (key) => {
+  const p = allProducts[key];
+  if (!p) return;
+  document.getElementById('sn-product-key').value = key;
+  document.getElementById('modal-sn-title').textContent = '🏷️ Cập nhật SN — ' + (p.name || '');
+
+  window._editingSnList = [];
+  window._removedSnKeys = [];
+  const soldList = [];
+
+  Object.entries(allSerials).forEach(([snKey, s]) => {
+    if (!s || s.productKey !== key) return;
+    if (s.status === 'sold') {
+      soldList.push({ snKey, ...s });
+    } else {
+      window._editingSnList.push({ snKey, sn: s.sn, isNew: false });
+    }
+  });
+
+  const stock = p.stock || 0;
+  document.getElementById('sn-product-info').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-weight:700;color:var(--text)">${p.name}</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px">Nhóm: ${p.group || p.category || '--'} · Giá bán: <b style="color:var(--blue)">${fmt(p.price)}</b></div>
+      </div>
+      <div style="text-align:right">
+        <span class="badge ${stock > 0 ? 'badge-green' : 'badge-red'}">Tồn kho: ${stock}</span>
+      </div>
+    </div>
+  `;
+
+  const soldBtn = document.getElementById('sn-toggle-sold-btn');
+  soldBtn.textContent = `Hiện SN đã bán (${soldList.length})`;
+  document.getElementById('sn-sold-section').style.display = 'none';
+  document.getElementById('sn-sold-list').innerHTML = soldList.length
+    ? soldList.map(s => `<span class="sn-tag sold" title="Đã bán cho ${s.customerName||'Khách lẻ'} (${s.orderCode||''})">S/N: ${s.sn}</span>`).join('')
+    : '<span style="font-size:12px;color:var(--text-3)">Chưa có SN nào đã bán</span>';
+
+  document.getElementById('sn-scan-input').value = '';
+  renderSnModalList();
+  document.getElementById('modal-sn').classList.add('open');
+  setTimeout(() => document.getElementById('sn-scan-input')?.focus(), 80);
+};
+
+window.toggleSoldSnList = () => {
+  const sec = document.getElementById('sn-sold-section');
+  if (!sec) return;
+  sec.style.display = sec.style.display === 'none' ? 'block' : 'none';
+};
+
+window.renderSnModalList = () => {
+  const key = document.getElementById('sn-product-key')?.value;
+  const p = allProducts[key] || {};
+  const stock = p.stock || 0;
+  const listEl = document.getElementById('sn-in-stock-list');
+  const lbl = document.getElementById('sn-count-label');
+  if (!listEl || !lbl) return;
+
+  const cnt = window._editingSnList.length;
+  lbl.innerHTML = `SN trong kho: <b style="color:${cnt === stock ? 'var(--green)' : (cnt > stock ? 'var(--orange)' : 'var(--blue)')}">${cnt} / ${stock}</b>${cnt === stock && stock > 0 ? ' ✅ Đủ' : ''}`;
+
+  if (!cnt) {
+    listEl.innerHTML = '<div style="font-size:12px;color:var(--text-3);width:100%;text-align:center;padding:12px 0">Chưa có mã SN nào — hãy bắn mã vào ô phía trên</div>';
+    return;
+  }
+
+  listEl.innerHTML = window._editingSnList.map((item, idx) => `
+    <span class="sn-tag" style="${item.isNew ? 'background:#dcfce7;color:#15803d;border-color:#86efac;' : ''}">
+      ${item.sn}
+      <button onclick="removeSnInModal(${idx})" title="Xóa SN này">×</button>
+    </span>
+  `).join('');
+};
+
+window.addSnInModal = () => {
+  const inp = document.getElementById('sn-scan-input');
+  const raw = (inp?.value || '').trim();
+  if (!raw) return;
+  const key = document.getElementById('sn-product-key').value;
+  const ql = raw.toLowerCase();
+
+  if (window._editingSnList.some(it => it.sn.toLowerCase() === ql)) {
+    toast('Mã SN "' + raw + '" đã có trong danh sách!', 'error');
+    inp.value = '';
+    inp.focus();
+    return;
+  }
+
+  const existingEntry = Object.entries(allSerials).find(([k, s]) => s && (s.sn || '').toLowerCase() === ql);
+  if (existingEntry && existingEntry[1].productKey !== key) {
+    toast('Cảnh báo: SN "' + raw + '" đang gắn với sản phẩm "' + (existingEntry[1].productName || existingEntry[1].productKey) + '"!', 'error');
+    inp.value = '';
+    inp.focus();
+    return;
+  }
+
+  const snKey = encodeSerialKey(raw);
+  window._removedSnKeys = window._removedSnKeys.filter(k => k !== snKey);
+  window._editingSnList.push({ snKey, sn: raw, isNew: !existingEntry });
+  inp.value = '';
+  renderSnModalList();
+  inp.focus();
+};
+
+window.removeSnInModal = (idx) => {
+  const item = window._editingSnList[idx];
+  if (!item) return;
+  if (!item.isNew && item.snKey) {
+    window._removedSnKeys.push(item.snKey);
+  }
+  window._editingSnList.splice(idx, 1);
+  renderSnModalList();
+};
+
+window.saveSnModal = async () => {
+  const key = document.getElementById('sn-product-key').value;
+  const p = allProducts[key];
+  if (!p) return;
+
+  const now = Date.now();
+  const updates = {};
+
+  for (const snKey of window._removedSnKeys) {
+    updates['serials/' + snKey] = null;
+    delete allSerials[snKey];
+  }
+
+  for (const item of window._editingSnList) {
+    const oldSn = allSerials[item.snKey] || {};
+    const snRecord = {
+      ...oldSn,
+      sn: item.sn,
+      productKey: key,
+      productName: p.name,
+      barcode: p.barcode || oldSn.barcode || '',
+      warranty: p.warranty || oldSn.warranty || '',
+      status: 'in_stock',
+      importedAt: oldSn.importedAt || now,
+      importPrice: oldSn.importPrice || p.importPrice || 0,
+      supplierName: oldSn.supplierName || p.distributor || ''
+    };
+    updates['serials/' + item.snKey] = snRecord;
+    allSerials[item.snKey] = snRecord;
+  }
+
+  if (Object.keys(updates).length) {
+    await update(ref(db), updates);
+  }
+
+  toast('Đã cập nhật ' + window._editingSnList.length + ' mã SN cho "' + p.name + '"', 'success');
+  closeModal('modal-sn');
+  if (currentPage === 'catalog') filterCatalog();
+  else if (currentPage === 'inventory') filterInventory();
+};
 
 window.toast = (msg, type='') => {
   const el = document.createElement('div');
@@ -1273,6 +1516,7 @@ window.filterInventory = () => {
           <td style="text-align:right">${fmt((p.avgPrice||p.importPrice||0)*(p.stock||0))}</td>
           <td style="font-size:12px;color:var(--text-3)">${p.warranty||'--'}</td>
           <td style="text-align:center">
+            <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openSnModal('${k}')" title="Cập nhật SN">🏷️ SN (${getProductSerialStats(k).inStock}/${p.stock||0})</button>
             <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();editProduct('${k}')">✏️</button>
             <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="event.stopPropagation();deleteProduct('${k}','${p.name.replace(/'/g,"\\'")}')">🗑</button>
           </td>
@@ -3560,7 +3804,8 @@ window.filterCatalog = () => {
             <div class="catalog-card-import">Nhập: ${fmt(p.importPrice||0)}</div>
           </div>
           <div class="catalog-card-footer">
-            <button class="btn btn-primary btn-sm" style="flex:1" onclick="event.stopPropagation();addToCartFromCatalog('${k}')">+ Thêm vào đơn</button>
+            <button class="btn btn-primary btn-sm" style="flex:1" onclick="event.stopPropagation();addToCartFromCatalog('${k}')">+ Đơn</button>
+            <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openSnModal('${k}')" title="Cập nhật Serial Number">🏷️ SN (${getProductSerialStats(k).inStock}/${stock})</button>
           </div>
         </div>`;
       }).join('')||'<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div>Không tìm thấy sản phẩm</div>'}
@@ -3608,6 +3853,7 @@ window.filterCatalog = () => {
               <td style="font-size:12px;color:var(--text-3)">${p.warranty||'--'}</td>
               <td style="text-align:center;white-space:nowrap" onclick="event.stopPropagation()">
                 <button class="btn btn-primary btn-sm" onclick="addToCartFromCatalog('${k}')" title="Thêm vào đơn bán">+ Đơn</button>
+                <button class="btn btn-outline btn-sm" onclick="openSnModal('${k}')" title="Cập nhật Serial Number (SN)">🏷️ SN (${getProductSerialStats(k).inStock}/${stock})</button>
                 <button class="btn btn-outline btn-sm" onclick="editProduct('${k}')" title="Sửa">✏️</button>
                 <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteProductFromCatalog('${k}','${p.name.replace(/'/g,"\\'")}')" title="Xóa">🗑</button>
               </td>
