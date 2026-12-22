@@ -817,6 +817,29 @@ const fmt = n => (n||0).toLocaleString('vi-VN') + 'đ';
 const fmtN = n => (n||0).toLocaleString('vi-VN');
 const fmtDate = ts => ts ? new Date(ts).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
 const genKey = name => name.replace(/[^a-zA-Z0-9]/g,'_').slice(0,40) + '_' + Date.now().toString(36);
+const encodeSerialKey = sn => 'SN_' + btoa(unescape(encodeURIComponent(sn.trim()))).replace(/[+/=]/g, m => ({'+':'-','/':'_','=':''}[m]));
+
+function findByScanCode(code) {
+  const q = (code||'').trim();
+  if (!q) return null;
+  const ql = q.toLowerCase();
+  // 1. Exact Serial Number match in allSerials
+  const snEntry = Object.entries(allSerials).find(([k,s]) => s && (s.sn||'').toLowerCase() === ql);
+  if (snEntry) {
+    const snObj = snEntry[1];
+    return { type: 'serial', snKey: snEntry[0], serial: snObj, productKey: snObj.productKey, product: allProducts[snObj.productKey] || null };
+  }
+  // 2. Exact Barcode or Product Code match in allProducts
+  const prodEntry = Object.entries(allProducts).find(([k,p]) => p && p.name && (
+    (p.barcode||'').toLowerCase() === ql ||
+    (p.code||'').toLowerCase() === ql ||
+    k.toLowerCase() === ql
+  ));
+  if (prodEntry) {
+    return { type: 'product', productKey: prodEntry[0], product: prodEntry[1] };
+  }
+  return null;
+}
 
 window.toast = (msg, type='') => {
   const el = document.createElement('div');
@@ -1433,7 +1456,7 @@ function renderSell(content) {
     <div class="sale-left">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <div class="search-box" style="flex:1;min-width:200px">
-          <input type="search" id="sell-search" placeholder="🔍 Tìm tên sản phẩm, mã hàng..." style="width:100%" oninput="searchProducts(this.value)">
+          <input type="search" id="sell-search" placeholder="📟 Bắn mã vạch / Serial hoặc gõ tên sản phẩm..." style="width:100%" oninput="searchProducts(this.value)" onkeydown="handleSellScan(event)" autofocus>
         </div>
         <select id="sell-group" onchange="searchProducts(document.getElementById('sell-search').value)" style="width:150px">
           <option value="">Tất cả nhóm</option>
@@ -1497,12 +1520,55 @@ function renderSell(content) {
   </div>`;
 }
 
+window.handleSellScan = (e) => {
+  if (e.key !== 'Enter') return;
+  const raw = (e.target.value||'').trim();
+  if (!raw) return;
+  e.preventDefault();
+  const hit = findByScanCode(raw);
+  if (hit && hit.productKey && hit.product) {
+    if (hit.type === 'serial') {
+      if (hit.serial.status === 'sold') {
+        toast('Cảnh báo: Serial ' + hit.serial.sn + ' đã được bán trước đó!', 'error');
+      }
+      addToCart(hit.productKey, hit.serial.sn);
+      toast('Đã quét S/N: ' + hit.serial.sn + ' → ' + hit.product.name, 'success');
+    } else {
+      addToCart(hit.productKey);
+      toast('Đã quét mã: ' + hit.product.name, 'success');
+    }
+    e.target.value = '';
+    searchProducts('');
+    return;
+  }
+  // If only 1 result in current search list, auto-add it on Enter
+  const grp = document.getElementById('sell-group')?.value||'';
+  const ql = raw.toLowerCase();
+  const matches = Object.entries(allProducts).filter(([k,p]) => p && p.name && (!grp || (p.group||p.category||'')===grp) && (
+    p.name.toLowerCase().includes(ql) || (p.barcode||'').toLowerCase().includes(ql) || (p.code||'').toLowerCase().includes(ql)
+  ));
+  if (matches.length === 1) {
+    addToCart(matches[0][0]);
+    toast('Đã thêm: ' + matches[0][1].name, 'success');
+    e.target.value = '';
+    searchProducts('');
+  } else if (!matches.length) {
+    toast('Không tìm thấy mã "' + raw + '" — bấm + Thêm sản phẩm mới để gán mã', 'error');
+  }
+};
+
 window.searchProducts = (q) => {
   const grp = document.getElementById('sell-group')?.value||'';
   q = q.toLowerCase().trim();
+  // Check if q matches a serial number in stock
+  const snHit = q ? Object.values(allSerials).find(s => s && (s.sn||'').toLowerCase().includes(q)) : null;
   const results = Object.entries(allProducts).filter(([k,p]) => {
     if (!p.name) return false;
-    if (q && !p.name.toLowerCase().includes(q) && !(p.code||'').toLowerCase().includes(q)) return false;
+    if (q) {
+      const matchProd = p.name.toLowerCase().includes(q) || (p.barcode||'').toLowerCase().includes(q) || (p.code||'').toLowerCase().includes(q);
+      const matchSn = snHit && snHit.productKey === k;
+      if (!matchProd && !matchSn) return false;
+    }
     if (grp && (p.group||p.category||'') !== grp) return false;
     return true;
   }).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'','vi')).slice(0,80);
@@ -1513,17 +1579,46 @@ window.searchProducts = (q) => {
     <div class="product-row" onclick="addToCart('${k}')">
       <div>
         <div class="product-name">${p.name}</div>
-        <div class="product-meta">${p.group||''} · Tồn: <span class="${(p.stock||0)<=0?'text-danger':(p.stock||0)<=3?'stock-low':''}">${p.stock||0}</span></div>
+        <div class="product-meta">${p.group||''}${p.barcode?' · Mã: <code>'+p.barcode+'</code>':''} · Tồn: <span class="${(p.stock||0)<=0?'text-danger':(p.stock||0)<=3?'stock-low':''}">${p.stock||0}</span></div>
       </div>
       <div class="product-price">${fmt(p.price)}</div>
     </div>`).join('');
 };
 
-window.addToCart = (key) => {
+window.addToCart = (key, scannedSn='') => {
   const p = allProducts[key]; if(!p) return;
   const existing = cart.find(c=>c.key===key);
-  if (existing) { existing.qty++; }
-  else { cart.push({ key, name:p.name, price:p.price, qty:1, stock:p.stock||0 }); }
+  if (existing) {
+    if (scannedSn) {
+      if (!existing.serials) existing.serials = [];
+      if (!existing.serials.includes(scannedSn)) {
+        existing.serials.push(scannedSn);
+        if (existing.serials.length > existing.qty) existing.qty = existing.serials.length;
+      } else {
+        toast('Serial ' + scannedSn + ' đã có trong giỏ!', 'error');
+      }
+    } else {
+      existing.qty++;
+    }
+  } else {
+    cart.push({ key, name:p.name, price:p.price, qty:1, stock:p.stock||0, serials: scannedSn ? [scannedSn] : [] });
+  }
+  renderCart();
+};
+
+window.addCartSerial = (idx, val) => {
+  const sn = (val||'').trim();
+  if (!sn || !cart[idx]) return;
+  if (!cart[idx].serials) cart[idx].serials = [];
+  if (cart[idx].serials.includes(sn)) { toast('Trùng Serial ' + sn, 'error'); return; }
+  cart[idx].serials.push(sn);
+  if (cart[idx].serials.length > cart[idx].qty) cart[idx].qty = cart[idx].serials.length;
+  renderCart();
+};
+
+window.removeCartSerial = (idx, snIdx) => {
+  if (!cart[idx] || !cart[idx].serials) return;
+  cart[idx].serials.splice(snIdx, 1);
   renderCart();
 };
 
@@ -1612,7 +1707,9 @@ document.addEventListener('click', e=>{
 function renderCart() {
   const el = document.getElementById('cart-items'); if(!el) return;
   if (!cart.length) { el.innerHTML = '<div class="empty-state" style="padding:30px"><div class="icon">🛒</div>Chưa có sản phẩm</div>'; updateCartTotals(); return; }
-  el.innerHTML = cart.map((item,i)=>`
+  el.innerHTML = cart.map((item,i)=>{
+    const sns = item.serials || [];
+    return `
     <div class="cart-item">
       <div class="cart-item-name">${item.name}</div>
       <div class="cart-item-controls">
@@ -1623,7 +1720,12 @@ function renderCart() {
         <span class="cart-item-price">${fmt(item.price*item.qty)}</span>
         <button class="btn-remove" onclick="removeFromCart(${i})">×</button>
       </div>
-    </div>`).join('');
+      <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+        ${sns.map((sn,si)=>`<span class="sn-tag">S/N: ${sn}<button onclick="removeCartSerial(${i},${si})" title="Xóa S/N">×</button></span>`).join('')}
+        <input type="text" placeholder="+ Quét S/N bán..." style="font-size:11px;padding:3px 7px;width:135px;font-family:monospace" onkeydown="if(event.key==='Enter'){event.preventDefault();addCartSerial(${i},this.value);this.value='';}">
+      </div>
+    </div>`;
+  }).join('');
   updateCartTotals();
 }
 
@@ -1664,10 +1766,11 @@ window.createOrder = async () => {
     customerKey: selectedCustomer?._key||'',
     customerName: selectedCustomer?.name||'Khách lẻ',
     customerPhone: selectedCustomer?.phone||'',
-    items: cart.map(i=>({key:i.key, name:i.name, qty:i.qty, price:i.price, subtotal:i.price*i.qty}))
+    items: cart.map(i=>({key:i.key, name:i.name, qty:i.qty, price:i.price, subtotal:i.price*i.qty, serials: i.serials||[]}))
   };
 
   const updates = {};
+  const orderRef = push(ref(db,'orders'));
   for (const item of cart) {
     const p = allProducts[item.key];
     if (p) {
@@ -1676,8 +1779,29 @@ window.createOrder = async () => {
       updates['products/'+item.key+'/lastSoldDate'] = now;
       allProducts[item.key].stock = newStock;
     }
+    for (const sn of (item.serials || [])) {
+      const snKey = encodeSerialKey(sn);
+      const oldSn = allSerials[snKey] || {};
+      const snRecord = {
+        ...oldSn,
+        sn,
+        productKey: item.key,
+        productName: item.name,
+        barcode: p?.barcode || oldSn.barcode || '',
+        warranty: p?.warranty || oldSn.warranty || '',
+        status: 'sold',
+        soldAt: now,
+        soldPrice: item.price,
+        orderKey: orderRef.key,
+        orderCode: code,
+        customerKey: selectedCustomer?._key || '',
+        customerName: selectedCustomer?.name || 'Khách lẻ',
+        customerPhone: selectedCustomer?.phone || ''
+      };
+      updates['serials/' + snKey] = snRecord;
+      allSerials[snKey] = snRecord;
+    }
   }
-  const orderRef = push(ref(db,'orders'));
   updates['orders/'+orderRef.key] = order;
   allOrders[orderRef.key] = order;
 
@@ -1777,7 +1901,7 @@ function showOrderDetail(o, key) {
     </tr></thead>
     <tbody>
       ${(o.items||[]).map(i=>`<tr>
-        <td style="padding:8px;border-bottom:1px solid var(--border)">${i.name}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--border)">${i.name}${(i.serials&&i.serials.length)?'<div style="font-size:11px;font-family:monospace;color:var(--blue-dark);margin-top:2px">S/N: '+i.serials.join(', ')+'</div>':''}</td>
         <td style="padding:8px;text-align:center;border-bottom:1px solid var(--border)">${i.qty}</td>
         <td style="padding:8px;text-align:right;border-bottom:1px solid var(--border)">${fmt(i.price)}</td>
         <td style="padding:8px;text-align:right;border-bottom:1px solid var(--border);font-weight:700">${fmt(i.subtotal||i.price*i.qty)}</td>
@@ -2412,7 +2536,7 @@ function renderImportCreate(content, actions) {
           <button class="btn btn-outline btn-sm" onclick="openAddProductFromImport()">+ Tạo SP mới</button>
         </div>
         <div style="padding:10px 14px">
-          <div class="search-box"><input type="search" id="imp-search" placeholder="Nhập tên sản phẩm..." style="width:100%" oninput="searchImport(this.value)"></div>
+          <div class="search-box"><input type="search" id="imp-search" placeholder="📟 Bắn mã vạch hoặc nhập tên sản phẩm..." style="width:100%" oninput="searchImport(this.value)" onkeydown="handleImportScan(event)"></div>
         </div>
         <div id="imp-results" style="max-height:180px;overflow-y:auto">
           <div class="empty-state" style="padding:20px"><div class="icon">🔍</div>Gõ tên để tìm</div>
@@ -2610,26 +2734,80 @@ window.openAddProductFromImport = () => {
 };
 
 let importCart = [];
+window.handleImportScan = (e) => {
+  if (e.key !== 'Enter') return;
+  const raw = (e.target.value||'').trim();
+  if (!raw) return;
+  e.preventDefault();
+  const hit = findByScanCode(raw);
+  if (hit && hit.productKey && hit.product) {
+    addToImport(hit.productKey, hit.type === 'serial' ? hit.serial.sn : '');
+    toast('Đã quét nhập: ' + hit.product.name, 'success');
+    e.target.value = '';
+    searchImport('');
+    return;
+  }
+  const ql = raw.toLowerCase();
+  const matches = Object.entries(allProducts).filter(([k,p]) => p && p.name && (
+    p.name.toLowerCase().includes(ql) || (p.barcode||'').toLowerCase().includes(ql) || (p.code||'').toLowerCase().includes(ql)
+  ));
+  if (matches.length === 1) {
+    addToImport(matches[0][0]);
+    toast('Đã thêm nhập: ' + matches[0][1].name, 'success');
+    e.target.value = '';
+    searchImport('');
+  } else if (!matches.length) {
+    toast('Chưa có mã "' + raw + '" — bấm + Tạo SP mới và bắn mã này vào ô Mã vạch!', 'error');
+  }
+};
+
 window.searchImport = (q) => {
   q=q.toLowerCase().trim();
-  const results=Object.entries(allProducts).filter(([k,p])=>p.name&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'','vi')).slice(0,80);
+  const results=Object.entries(allProducts).filter(([k,p])=>p.name&&(!q||p.name.toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q))).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'','vi')).slice(0,80);
   const el=document.getElementById('imp-results'); if(!el) return;
   if(!results.length){el.innerHTML='<div class="empty-state">Không tìm thấy</div>';return;}
   el.innerHTML=results.map(([k,p])=>`
     <div class="product-row" onclick="addToImport('${k}')">
       <div>
         <div class="product-name">${p.name}</div>
-        <div class="product-meta">Tồn: ${p.stock||0} · Giá nhập: ${fmt(p.importPrice)}</div>
+        <div class="product-meta">${p.barcode?'Mã: <code>'+p.barcode+'</code> · ':''}Tồn: ${p.stock||0} · Giá nhập: ${fmt(p.importPrice)}</div>
       </div>
       <div class="product-price">${fmt(p.price)}</div>
     </div>`).join('');
 };
 
-window.addToImport = (key) => {
+window.addToImport = (key, scannedSn='') => {
   const p=allProducts[key]; if(!p) return;
   const ex=importCart.find(c=>c.key===key);
-  if(ex) ex.qty++;
-  else importCart.push({key,name:p.name,importPrice:p.importPrice||0,qty:1});
+  if(ex) {
+    if (scannedSn) {
+      if (!ex.serials) ex.serials = [];
+      if (!ex.serials.includes(scannedSn)) {
+        ex.serials.push(scannedSn);
+        if (ex.serials.length > ex.qty) ex.qty = ex.serials.length;
+      }
+    } else {
+      ex.qty++;
+    }
+  } else {
+    importCart.push({key,name:p.name,importPrice:p.importPrice||0,qty:1,serials: scannedSn ? [scannedSn] : []});
+  }
+  renderImportCart();
+};
+
+window.addImpSerial = (idx, val) => {
+  const sn = (val||'').trim();
+  if (!sn || !importCart[idx]) return;
+  if (!importCart[idx].serials) importCart[idx].serials = [];
+  if (importCart[idx].serials.includes(sn)) { toast('Trùng Serial ' + sn, 'error'); return; }
+  importCart[idx].serials.push(sn);
+  if (importCart[idx].serials.length > importCart[idx].qty) importCart[idx].qty = importCart[idx].serials.length;
+  renderImportCart();
+};
+
+window.removeImpSerial = (idx, snIdx) => {
+  if (!importCart[idx] || !importCart[idx].serials) return;
+  importCart[idx].serials.splice(snIdx, 1);
   renderImportCart();
 };
 
@@ -2656,7 +2834,13 @@ function renderImportCart() {
     ${importCart.map((item,i)=>`
       <tr style="border-bottom:1px solid var(--border);transition:background .1s" onmouseenter="this.style.background='var(--blue-light)'" onmouseleave="this.style.background=''">
         <td style="padding:10px 14px;color:var(--text-3);font-size:12px">${i+1}</td>
-        <td style="padding:10px 14px;font-weight:600;font-size:13px">${item.name}</td>
+        <td style="padding:10px 14px;font-weight:600;font-size:13px">
+          <div>${item.name}</div>
+          <div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+            ${(item.serials||[]).map((sn,si)=>`<span class="sn-tag">S/N: ${sn}<button onclick="removeImpSerial(${i},${si})">×</button></span>`).join('')}
+            <input type="text" placeholder="+ Bắn S/N nhập..." style="font-size:11px;padding:3px 7px;width:130px;font-family:monospace" onkeydown="if(event.key==='Enter'){event.preventDefault();addImpSerial(${i},this.value);this.value='';}">
+          </div>
+        </td>
         <td style="padding:10px 14px;text-align:center">
           <div style="display:flex;align-items:center;justify-content:center;gap:4px">
             <button class="qty-btn" onclick="impChangeQty(${i},-1)">−</button>
@@ -2792,11 +2976,30 @@ window.createImportReceipt = async () => {
     updates['products/'+item.key+'/importDate']=new Date(now).toLocaleString('vi-VN');
     if(suppName){ updates['products/'+item.key+'/distributor']=suppName; }
     allProducts[item.key]={...p,stock:newStock,importPrice:item.importPrice,avgPrice:item.importPrice};
+    for (const sn of (item.serials || [])) {
+      const snKey = encodeSerialKey(sn);
+      const oldSn = allSerials[snKey] || {};
+      const snRecord = {
+        ...oldSn,
+        sn,
+        productKey: item.key,
+        productName: item.name,
+        barcode: p?.barcode || oldSn.barcode || '',
+        warranty: p?.warranty || oldSn.warranty || '',
+        status: 'in_stock',
+        importedAt: now,
+        importPrice: item.importPrice,
+        supplierKey: suppKey,
+        supplierName: suppName
+      };
+      updates['serials/' + snKey] = snRecord;
+      allSerials[snKey] = snRecord;
+    }
   }
   const receipt={createdAt:now,supplierKey:suppKey,supplierName:suppName,supplierType:suppType,
     note:document.getElementById('imp-note')?.value||'',
     total:importCart.reduce((s,i)=>s+i.importPrice*i.qty,0),
-    items:importCart.map(i=>({key:i.key,name:i.name,qty:i.qty,importPrice:i.importPrice}))};
+    items:importCart.map(i=>({key:i.key,name:i.name,qty:i.qty,importPrice:i.importPrice,serials:i.serials||[]}))};
   const rRef=push(ref(db,'importReceipts'));
   updates['importReceipts/'+rRef.key]=receipt;
   await update(ref(db),updates);
@@ -3461,37 +3664,236 @@ window.addToCartFromCatalog = (key) => {
   setTimeout(()=>{ addToCart(key); toast(p.name+' đã thêm vào đơn','success'); },100);
 };
 
-// ── WARRANTY ──
+// ── WARRANTY & SERIAL CROSS-CHECK ──
+function getAllWarrantySites() {
+  const custom = Array.isArray(customWarrantySites) ? customWarrantySites : Object.values(customWarrantySites || {});
+  return [...DEFAULT_WARRANTY_SITES, ...custom];
+}
+
+function calcWarrantyExpiry(soldAt, warrantyStr) {
+  if (!soldAt || !warrantyStr) return null;
+  const m = warrantyStr.match(/(\d+)\s*tháng/i);
+  if (!m) return null;
+  const months = parseInt(m[1], 10);
+  const exp = new Date(soldAt);
+  exp.setMonth(exp.getMonth() + months);
+  return exp;
+}
+
 function renderWarranty(content) {
-  content.innerHTML=`
-  <div style="max-width:700px">
-    <div class="table-wrap" style="margin-bottom:16px">
-      <div class="table-header"><span class="table-title">🔧 Tra cứu bảo hành</span></div>
-      <div style="padding:16px">
-        <div class="flex-gap" style="margin-bottom:12px">
-          <div class="search-box" style="flex:1"><input type="search" id="war-search" placeholder="Nhập tên sản phẩm để tra cứu..." style="width:100%" oninput="searchWarranty(this.value)"></div>
+  const sites = getAllWarrantySites();
+  content.innerHTML = `
+  <div style="max-width:960px;display:flex;flex-direction:column;gap:16px">
+    <div class="table-wrap">
+      <div class="table-header">
+        <span class="table-title">🔧 Tra cứu Bảo hành & Đối chiếu Serial đa nguồn</span>
+        <span class="badge badge-blue">Hỗ trợ máy bắn mã vạch</span>
+      </div>
+      <div style="padding:18px">
+        <div class="flex-gap" style="margin-bottom:10px">
+          <div class="barcode-input-wrap" style="flex:1">
+            <span style="font-size:18px">📟</span>
+            <input type="text" id="war-search" placeholder="Bắn mã Serial (S/N), mã vạch sản phẩm hoặc nhập tên linh kiện..." autofocus
+              oninput="searchWarranty(this.value)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();searchWarranty(this.value, true);}">
+            <button class="btn btn-outline btn-sm" onclick="copyCurrentWarrantyCode()">📋 Copy mã</button>
+          </div>
+          <button class="btn btn-primary" onclick="openAllWarrantySites()">🚀 Mở tất cả trang check (${sites.length})</button>
         </div>
+        <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">
+          💡 Bắn mã Serial từ tem linh kiện: hệ thống tự tra lịch sử <b>Nhập từ NCC / Bán cho Khách</b> của cửa hàng, đồng thời <b>tự động copy mã S/N</b> vào bộ nhớ tạm để bạn dán (Ctrl+V) ngay sang các web đối chiếu bên dưới.
+        </div>
+
         <div id="war-results"></div>
+
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+            <div style="font-size:13px;font-weight:700;color:var(--text)">🌐 Tra cứu nhanh trên các hệ thống khác (đối chiếu nơi bán & ngày bán ra)</div>
+            <button class="btn btn-outline btn-sm" onclick="addCustomWarrantySite()">+ Thêm web check mới</button>
+          </div>
+          <div class="ext-check-grid" id="war-ext-sites">
+            ${sites.map((s, idx) => `
+              <div class="ext-check-card" onclick="openWarrantySite('${s.url.replace(/'/g, "\'")}', '${s.name.replace(/'/g, "\'")}')">
+                <div style="min-width:0">
+                  <div style="font-size:13px;font-weight:700;color:var(--blue-dark)">${s.name}</div>
+                  <div style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.note || s.url}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+                  <span class="badge badge-blue">Check ↗</span>
+                  ${idx >= DEFAULT_WARRANTY_SITES.length ? `<button class="btn-remove" onclick="event.stopPropagation();removeCustomWarrantySite(${idx - DEFAULT_WARRANTY_SITES.length})" title="Xóa web">×</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
       </div>
     </div>
   </div>`;
+  setTimeout(() => document.getElementById('war-search')?.focus(), 50);
 }
 
-window.searchWarranty = (q) => {
-  const el=document.getElementById('war-results'); if(!el) return;
-  if(!q.trim()){el.innerHTML='';return;}
-  const results=Object.values(allProducts).filter(p=>p.name&&p.warranty&&p.name.toLowerCase().includes(q.toLowerCase())).slice(0,20);
-  if(!results.length){el.innerHTML='<div class="empty-state">Không tìm thấy sản phẩm có thông tin bảo hành</div>';return;}
-  el.innerHTML=`<table style="width:100%">
-    <thead><tr><th>Sản phẩm</th><th>Bảo hành</th><th style="text-align:center">Tồn kho</th><th style="text-align:right">Giá bán</th></tr></thead>
-    <tbody>${results.map(p=>`
-    <tr>
-      <td style="font-weight:600">${p.name}</td>
-      <td><span class="badge badge-blue">${p.warranty}</span></td>
-      <td style="text-align:center">${p.stock||0}</td>
-      <td style="text-align:right" class="price-tag">${fmt(p.price)}</td>
-    </tr>`).join('')}
-    </tbody></table>`;
+window.copyCurrentWarrantyCode = async () => {
+  const val = (document.getElementById('war-search')?.value || '').trim();
+  if (!val) { toast('Chưa có mã Serial để copy', 'error'); return; }
+  try {
+    await navigator.clipboard.writeText(val);
+    toast('Đã copy mã: ' + val, 'success');
+  } catch (e) {
+    toast('Không tự copy được, hãy bôi đen mã để copy', 'error');
+  }
+};
+
+window.openWarrantySite = async (url, siteName) => {
+  const val = (document.getElementById('war-search')?.value || '').trim();
+  if (val) {
+    try {
+      await navigator.clipboard.writeText(val);
+      toast('Đã copy S/N "' + val + '" — dán (Ctrl+V) vào ' + siteName, 'success');
+    } catch (e) {}
+  }
+  window.open(url, '_blank', 'noopener');
+};
+
+window.openAllWarrantySites = async () => {
+  const val = (document.getElementById('war-search')?.value || '').trim();
+  if (val) {
+    try { await navigator.clipboard.writeText(val); } catch (e) {}
+  }
+  const sites = getAllWarrantySites();
+  sites.forEach(s => window.open(s.url, '_blank', 'noopener'));
+  toast('Đã mở ' + sites.length + ' trang tra cứu' + (val ? ' (đã copy S/N: ' + val + ')' : ''), 'success');
+};
+
+window.addCustomWarrantySite = async () => {
+  const name = prompt('Tên cửa hàng / hãng bảo hành (VD: Phong Vũ, Asus...):');
+  if (!name || !name.trim()) return;
+  const url = prompt('Dán đường link trang tra cứu bảo hành (https://...):');
+  if (!url || !url.trim()) return;
+  const custom = Array.isArray(customWarrantySites) ? [...customWarrantySites] : Object.values(customWarrantySites || {});
+  custom.push({ id: 'custom_' + Date.now(), name: name.trim(), url: url.trim(), note: 'Trang bổ sung' });
+  await set(ref(db, 'warrantySites'), custom);
+  customWarrantySites = custom;
+  toast('Đã thêm trang tra cứu ' + name.trim(), 'success');
+  renderWarranty(document.getElementById('main-content'));
+};
+
+window.removeCustomWarrantySite = async (customIdx) => {
+  if (!confirm('Xóa trang tra cứu này?')) return;
+  const custom = Array.isArray(customWarrantySites) ? [...customWarrantySites] : Object.values(customWarrantySites || {});
+  custom.splice(customIdx, 1);
+  await set(ref(db, 'warrantySites'), custom);
+  customWarrantySites = custom;
+  toast('Đã xóa trang tra cứu', 'success');
+  renderWarranty(document.getElementById('main-content'));
+};
+
+window.searchWarranty = (q, fromEnter = false) => {
+  const el = document.getElementById('war-results'); if (!el) return;
+  const raw = (q || '').trim();
+  if (!raw) { el.innerHTML = ''; return; }
+  const ql = raw.toLowerCase();
+
+  if (fromEnter) {
+    navigator.clipboard?.writeText(raw).catch(()=>{});
+  }
+
+  // 1. Search in tracked Serials (allSerials)
+  const snMatches = Object.values(allSerials).filter(s => s && (
+    (s.sn || '').toLowerCase().includes(ql) ||
+    (s.barcode || '').toLowerCase().includes(ql) ||
+    (s.productName || '').toLowerCase().includes(ql)
+  )).slice(0, 15);
+
+  // 2. Also scan past orders / importReceipts in case serial was noted in order note
+  const orderMatches = Object.entries(allOrders).filter(([k, o]) => o && (
+    (o.note || '').toLowerCase().includes(ql) ||
+    (o.items || []).some(it => (it.serials || []).some(sn => sn.toLowerCase().includes(ql)))
+  )).slice(0, 10);
+
+  // 3. Product catalog match (by barcode, code, or name)
+  const prodMatches = Object.entries(allProducts).filter(([k, p]) => p && p.name && (
+    (p.barcode || '').toLowerCase().includes(ql) ||
+    (p.code || '').toLowerCase().includes(ql) ||
+    p.name.toLowerCase().includes(ql)
+  )).slice(0, 15);
+
+  let htmlOut = '';
+
+  if (snMatches.length) {
+    htmlOut += `
+      <div style="margin-bottom:14px">
+        <div style="font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:6px">🏷️ Kết quả khớp mã Serial (S/N) trong hệ thống An Thái:</div>
+        <table style="width:100%;border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          <thead><tr>
+            <th>Serial (S/N)</th>
+            <th>Sản phẩm</th>
+            <th>Trạng thái</th>
+            <th>Nguồn nhập</th>
+            <th>Khách mua / Ngày bán</th>
+            <th>Bảo hành An Thái</th>
+          </tr></thead>
+          <tbody>
+            ${snMatches.map(s => {
+              const prod = allProducts[s.productKey] || {};
+              const warText = s.warranty || prod.warranty || 'Chưa cấu hình';
+              const expDate = s.status === 'sold' ? calcWarrantyExpiry(s.soldAt, warText) : null;
+              const isValid = expDate ? expDate.getTime() >= Date.now() : null;
+              return `<tr>
+                <td class="mono" style="font-weight:700;color:var(--blue)">${s.sn}</td>
+                <td style="font-weight:600">${s.productName || prod.name || '--'}</td>
+                <td>${s.status === 'sold'
+                  ? '<span class="badge badge-orange">Đã bán</span>'
+                  : '<span class="badge badge-green">Trong kho</span>'}</td>
+                <td style="font-size:12px">
+                  <div><b>${s.supplierName || prod.distributor || 'Không rõ NCC'}</b></div>
+                  <div style="color:var(--text-3)">${s.importedAt ? fmtDate(s.importedAt) : (prod.importDate || '')}</div>
+                </td>
+                <td style="font-size:12px">
+                  ${s.status === 'sold'
+                    ? `<div><b>${s.customerName || 'Khách lẻ'}</b> ${s.customerPhone ? '(' + s.customerPhone + ')' : ''}</div>
+                       <div style="color:var(--text-3)">${fmtDate(s.soldAt)} · <span class="mono">${s.orderCode || ''}</span></div>`
+                    : '<span class="text-muted">Chưa xuất bán</span>'}
+                </td>
+                <td style="font-size:12px">
+                  <span class="badge badge-blue">${warText}</span>
+                  ${expDate ? `<div style="margin-top:3px;font-weight:600;color:${isValid ? 'var(--green)' : 'var(--red)'}">
+                    ${isValid ? 'Còn BH đến ' : 'Hết BH từ '}${expDate.toLocaleDateString('vi-VN')}
+                  </div>` : ''}
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  if (prodMatches.length) {
+    htmlOut += `
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">📦 Thông tin linh kiện & thời hạn bảo hành chuẩn trong kho:</div>
+        <table style="width:100%;border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          <thead><tr><th>Mã vạch / SKU</th><th>Sản phẩm</th><th>NCC gần nhất</th><th>Bảo hành</th><th style="text-align:center">Tồn</th><th style="text-align:right">Giá bán</th></tr></thead>
+          <tbody>${prodMatches.map(([k, p]) => `
+            <tr onclick="editProduct('${k}')" style="cursor:pointer">
+              <td class="mono" style="font-size:12px">${p.barcode || '--'}</td>
+              <td style="font-weight:600">${p.name}</td>
+              <td style="font-size:12px;color:var(--text-2)">${p.distributor || '--'}</td>
+              <td>${p.warranty ? `<span class="badge badge-blue">${p.warranty}</span>` : '<span class="text-muted">--</span>'}</td>
+              <td style="text-align:center">${p.stock || 0}</td>
+              <td style="text-align:right" class="price-tag">${fmt(p.price)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  if (!snMatches.length && !prodMatches.length) {
+    htmlOut = `<div style="padding:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;color:#9a3412">
+      ⚠️ Chưa tìm thấy mã <b>"${raw}"</b> trong dữ liệu nội bộ của Máy tính An Thái. Bạn có thể bấm chọn các trang web bên dưới để đối chiếu nguồn gốc bên ngoài!
+    </div>`;
+  }
+
+  el.innerHTML = htmlOut;
 };
 
 </script>
