@@ -807,7 +807,7 @@
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, get, set, push, update, remove, onValue }
+import { getDatabase, ref, get, set, push, update, remove, onValue, increment, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut as fbSignOut }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -951,6 +951,8 @@ async function loadAllData() {
       get(ref(db, 'warrantySites'))
     ]);
     allProducts = pSnap.val() || {};
+    // Tồn kho luôn cập nhật theo Cloud (khi bán/nhập trên máy khác)
+    onValue(ref(db, 'products'), snap => { allProducts = snap.val() || {}; });
     allCustomers = cSnap.val() || {};
     allSuppliers = sSnap.val() || {};
     allOrders = oSnap.val() || {};
@@ -1022,6 +1024,25 @@ const fmtN = n => (n||0).toLocaleString('vi-VN');
 const fmtDate = ts => ts ? new Date(ts).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
 const genKey = name => name.replace(/[^a-zA-Z0-9]/g,'_').slice(0,40) + '_' + Date.now().toString(36);
 const encodeSerialKey = sn => 'SN_' + btoa(unescape(encodeURIComponent(sn.trim()))).replace(/[+/=]/g, m => ({'+':'-','/':'_','=':''}[m]));
+
+// Cộng/trừ tồn kho trực tiếp trên server, không ghi đè số cũ
+function addStockUpdates(updates, deltas) {
+  for (const [k, d] of Object.entries(deltas)) {
+    if (d && allProducts[k]) updates['products/'+k+'/stock'] = increment(d);
+  }
+}
+function sumQty(items) {
+  const m = {};
+  (items||[]).forEach(i => { m[i.key] = (m[i.key]||0) + (i.qty||0); });
+  return m;
+}
+const allItemSerials = items => (items||[]).flatMap(i => i.serials || []);
+// Nút × để bỏ đúng mã SN khi sửa đơn / sửa phiếu
+function serialChips(item, i, fnName) {
+  return (item.serials||[]).map((sn, j) =>
+    '<button type="button" onclick="' + fnName + '(' + i + ',' + j + ')" style="margin:0 4px 6px 0;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 6px;cursor:pointer">SN ' + sn + ' ×</button>'
+  ).join('');
+}
 
 function findByScanCode(code) {
   const q = (code||'').trim();
@@ -1280,7 +1301,7 @@ function renderDashboard(content, actions) {
   let todayProfit = todayOrders.reduce((s,o)=>s+((o.items||[]).reduce((ss,i)=>ss+(i.price-(allProducts[i.key]?.importPrice||0))*i.qty,0)),0) - todayReturnProfit;
   const totalStock = prods.reduce((s,p)=>s+(p.avgPrice||p.importPrice||0)*(p.stock||0),0);
   const lowStock = prods.filter(p=>(p.stock||0)>0&&(p.stock||0)<=3).length;
-  const outStock = prods.filter(p=>p.name&&(p.stock||0)===0).length;
+  const outStock = prods.filter(p=>p.name&&(p.stock||0)<=0).length;
   const salesMap = {};
   filteredOrders.forEach(o=>(o.items||[]).forEach(i=>{
     const imp = allProducts[i.key]?.importPrice||0;
@@ -1527,14 +1548,7 @@ window.submitReturn = async () => {
     createdAt: now, items, totalReturn
   };
   const updates = {};
-  for(const item of items){
-    const p = allProducts[item.key];
-    if(p){
-      const newStock = (p.stock||0) + item.qty;
-      updates['products/'+item.key+'/stock'] = newStock;
-      allProducts[item.key].stock = newStock;
-    }
-  }
+  addStockUpdates(updates, sumQty(items));
   const rRef = push(ref(db,'returns'));
   updates['returns/'+rRef.key] = returnRecord;
   await update(ref(db), updates);
@@ -1640,7 +1654,7 @@ window.filterInventory = () => {
           <td style="text-align:right">${fmt(p.importPrice)}</td>
           <td style="text-align:right" class="price-tag">${fmt(p.price)}</td>
           <td style="text-align:center">
-            <span class="${(p.stock||0)===0?'stock-zero':(p.stock||0)<=3?'stock-low':''}">${p.stock||0}</span>
+            <span class="${(p.stock||0)<=0?'stock-zero':(p.stock||0)<=3?'stock-low':''}">${p.stock||0}</span>
           </td>
           <td style="text-align:right">${fmt((p.avgPrice||p.importPrice||0)*(p.stock||0))}</td>
           <td style="font-size:12px;color:var(--text-3)">${p.warranty||'--'}</td>
@@ -1711,6 +1725,7 @@ window.editProduct = (key) => {
   document.getElementById('p-import').value = p.importPrice||0;
   document.getElementById('p-price').value = p.price||0;
   document.getElementById('p-stock').value = p.stock||0;
+  window._stockAtOpen = p.stock||0;
   document.getElementById('p-warranty').value = p.warranty||'';
   fillGroupSelect(p.group||p.category||'');
   document.getElementById('p-key').value = key;
@@ -1778,14 +1793,20 @@ window.saveProduct = async () => {
   const price = parseInt(document.getElementById('p-price').value)||0;
   const importPrice = parseInt(document.getElementById('p-import').value)||0;
   const stock = parseInt(document.getElementById('p-stock').value)||0;
-  const data = { ...existing, name, price, importPrice, stock,
+  const fields = { name, price, importPrice,
     avgPrice: importPrice,
     group: document.getElementById('p-group').value,
     warranty: document.getElementById('p-warranty').value.trim(),
     code: existing.code || key,
     last_updated: Date.now()
   };
-  await set(ref(db, 'products/' + key), data);
+  // Nếu không sửa ô tồn kho thì giữ số tồn mới nhất trên Cloud
+  const keepStock = !!existing.name && stock === window._stockAtOpen;
+  const res = await runTransaction(ref(db, 'products/' + key), cur => ({
+    ...(cur || existing), ...fields,
+    stock: keepStock ? ((cur || existing).stock || 0) : stock
+  }));
+  const data = res.snapshot.val();
   allProducts[key] = data;
   closeModal('modal-product');
   toast(existing.name ? 'Đã cập nhật sản phẩm' : 'Đã thêm sản phẩm mới', 'success');
@@ -2143,10 +2164,8 @@ window.createOrder = async () => {
   for (const item of cart) {
     const p = allProducts[item.key];
     if (p) {
-      const newStock = Math.max(0, (p.stock||0) - item.qty);
-      updates['products/'+item.key+'/stock'] = newStock;
+      updates['products/'+item.key+'/stock'] = increment(-item.qty);
       updates['products/'+item.key+'/lastSoldDate'] = now;
-      allProducts[item.key].stock = newStock;
     }
     for (const sn of (item.serials || [])) {
       const snKey = encodeSerialKey(sn);
@@ -2475,9 +2494,18 @@ function renderEditItemsList() {
       + '<label style="font-size:11px;color:var(--text-3)">Giá:</label>'
       + '<input type="number" value="' + item.price + '" min="0" style="width:90px;padding:3px 5px;text-align:right" oninput="editItemPrice(' + i + ',this.value)">'
       + '<button onclick="removeEditItem(' + i + ')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;line-height:1;flex-shrink:0">\u00d7</button>'
-      + '</div>';
+      + '</div>'
+      + serialChips(item, i, 'removeEditSerial');
   }).join('');
 }
+window.removeEditSerial = function(i, j) {
+  var item = window._editItems && window._editItems[i];
+  if (!item) return;
+  item.serials.splice(j, 1);
+  if (item.qty > 1) item.qty--; else window._editItems.splice(i, 1);
+  renderEditItemsList();
+  updateEditTotal();
+};
 
 window.editCustSearch = function(q) {
   var box = document.getElementById('edit-cust-suggest');
@@ -2578,9 +2606,52 @@ window.saveEditOrder = async function() {
     customerKey: custKey, customerName: custName, customerPhone: custPhone,
     lastEdited: Date.now()
   });
-  await set(ref(db, 'orders/' + key), updatedOrder);
-  allOrders[key] = updatedOrder;
-  window._editItems = null;
+  if (window._savingEdit) return;
+  window._savingEdit = true;
+  try {
+    // So với bản mới nhất trên Cloud để tính đúng phần chênh lệch
+    var [oSnap, rSnap, snSnap] = await Promise.all([get(ref(db, 'orders/' + key)), get(ref(db, 'returns')), get(ref(db, 'serials'))]);
+    var old = oSnap.val();
+    if (!old) { toast('Đơn này không còn trên Cloud', 'error'); return; }
+    var serials = snSnap.val() || {};
+    var oldQty = sumQty(old.items), newQty = sumQty(updatedOrder.items);
+    var returned = sumQty(Object.values(rSnap.val() || {}).filter(function(r) { return r.orderKey === key; }).flatMap(function(r) { return r.items || []; }));
+    if (Object.keys(returned).some(function(k) { return (newQty[k]||0) < returned[k]; })) {
+      toast('Không thể giảm dưới số lượng khách đã trả', 'error'); return;
+    }
+    if (updatedOrder.items.some(function(it) { return (it.serials||[]).length > it.qty; })) {
+      toast('Số SN nhiều hơn số lượng: bấm × vào đúng mã SN cần bỏ', 'error'); return;
+    }
+    var updates = {};
+    updates['orders/' + key] = updatedOrder;
+    var deltas = {};
+    new Set(Object.keys(oldQty).concat(Object.keys(newQty))).forEach(function(k) { deltas[k] = (oldQty[k]||0) - (newQty[k]||0); });
+    addStockUpdates(updates, deltas);
+    var kept = new Set(allItemSerials(updatedOrder.items));
+    Object.entries(serials).forEach(function(e) {
+      var snKey = e[0], s = e[1];
+      if (s.orderKey !== key) return;
+      if (!kept.has(s.sn)) {
+        // Bỏ khỏi đơn → trả SN về kho
+        var back = Object.assign({}, s, {status: 'in_stock'});
+        ['soldAt','soldPrice','orderKey','orderCode','customerKey','customerName','customerPhone'].forEach(function(x) { delete back[x]; });
+        updates['serials/' + snKey] = back;
+        allSerials[snKey] = back;
+      } else {
+        var item = updatedOrder.items.find(function(it) { return (it.serials||[]).includes(s.sn); });
+        var moved = Object.assign({}, s, {soldPrice: item.price, customerKey: custKey, customerName: custName, customerPhone: custPhone});
+        updates['serials/' + snKey] = moved;
+        allSerials[snKey] = moved;
+      }
+    });
+    await update(ref(db), updates);
+    allOrders[key] = updatedOrder;
+    window._editItems = null;
+  } catch (e) {
+    toast('Chưa lưu được: ' + e.message, 'error'); return;
+  } finally {
+    window._savingEdit = false;
+  }
   toast('Đã lưu thay đổi đơn hàng', 'success');
   showOrderDetail(updatedOrder, key);
   restoreOrderModalFooter();
@@ -3330,13 +3401,12 @@ window.createImportReceipt = async () => {
   const updates={};
   for(const item of importCart){
     const p=allProducts[item.key]||{};
-    const newStock=(p.stock||0)+item.qty;
-    updates['products/'+item.key+'/stock']=newStock;
+    updates['products/'+item.key+'/stock']=increment(item.qty);
     updates['products/'+item.key+'/importPrice']=item.importPrice;
     updates['products/'+item.key+'/avgPrice']=item.importPrice;
     updates['products/'+item.key+'/importDate']=new Date(now).toLocaleString('vi-VN');
     if(suppName){ updates['products/'+item.key+'/distributor']=suppName; }
-    allProducts[item.key]={...p,stock:newStock,importPrice:item.importPrice,avgPrice:item.importPrice};
+    allProducts[item.key]={...p,importPrice:item.importPrice,avgPrice:item.importPrice};
     for (const sn of (item.serials || [])) {
       const snKey = encodeSerialKey(sn);
       const oldSn = allSerials[snKey] || {};
@@ -3427,9 +3497,18 @@ function renderImpEditItemsList() {
       + '<label style="font-size:11px;color:var(--text-3)">Giá:</label>'
       + '<input type="number" value="' + item.importPrice + '" min="0" style="width:90px;padding:3px 5px;text-align:right" oninput="impEditItemPrice(' + i + ',this.value)">'
       + '<button onclick="impEditItemRemove(' + i + ')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;line-height:1;flex-shrink:0">\u00d7</button>'
-      + '</div>';
+      + '</div>'
+      + serialChips(item, i, 'removeImpEditSerial');
   }).join('');
 }
+window.removeImpEditSerial = function(i, j) {
+  var item = window._editImportItems && window._editImportItems[i];
+  if (!item) return;
+  item.serials.splice(j, 1);
+  if (item.qty > 1) item.qty--; else window._editImportItems.splice(i, 1);
+  renderImpEditItemsList();
+  updateImpEditTotal();
+};
 
 window.impEditItemQty = function(i, v) {
   if (!window._editImportItems) return;
@@ -3523,9 +3602,38 @@ window.saveEditImport = async function() {
     note: noteEl ? noteEl.value : (r.note||''),
     lastEdited: Date.now()
   });
-  await set(ref(db, 'importReceipts/' + key), updated);
-  allImportReceipts[key] = updated;
-  window._editImportItems = null;
+  if (window._savingEdit) return;
+  window._savingEdit = true;
+  try {
+    var [iSnap, snSnap] = await Promise.all([get(ref(db, 'importReceipts/' + key)), get(ref(db, 'serials'))]);
+    var old = iSnap.val();
+    if (!old) { toast('Phiếu này không còn trên Cloud', 'error'); return; }
+    var serials = snSnap.val() || {};
+    if (updated.items.some(function(it) { return (it.serials||[]).length > it.qty; })) {
+      toast('Số SN nhiều hơn số lượng: bấm × vào đúng mã SN cần bỏ', 'error'); return;
+    }
+    var kept = new Set(allItemSerials(updated.items));
+    var removed = allItemSerials(old.items).filter(function(sn) { return !kept.has(sn); });
+    var sold = removed.filter(function(sn) { return (serials[encodeSerialKey(sn)]||{}).status === 'sold'; });
+    if (sold.length) { toast('SN đã bán, không bỏ được khỏi phiếu: ' + sold.join(', '), 'error'); return; }
+    var updates = {};
+    updates['importReceipts/' + key] = updated;
+    var oldQty = sumQty(old.items), newQty = sumQty(updated.items), deltas = {};
+    new Set(Object.keys(oldQty).concat(Object.keys(newQty))).forEach(function(k) { deltas[k] = (newQty[k]||0) - (oldQty[k]||0); });
+    addStockUpdates(updates, deltas);
+    removed.forEach(function(sn) {
+      var snKey = encodeSerialKey(sn);
+      updates['serials/' + snKey] = null;
+      delete allSerials[snKey];
+    });
+    await update(ref(db), updates);
+    allImportReceipts[key] = updated;
+    window._editImportItems = null;
+  } catch (e) {
+    toast('Chưa lưu được: ' + e.message, 'error'); return;
+  } finally {
+    window._savingEdit = false;
+  }
   toast('Đã lưu thay đổi phiếu nhập', 'success');
   viewImportReceipt(key);
   restoreOrderModalFooter();
