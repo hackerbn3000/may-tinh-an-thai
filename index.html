@@ -695,6 +695,20 @@
   </div>
 </div>
 
+<!-- MODAL ĐƠN TẠM -->
+<div class="modal-overlay" id="modal-drafts">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <h3>📝 Danh sách đơn tạm đang lưu</h3>
+      <button class="btn-close" onclick="closeModal('modal-drafts')">×</button>
+    </div>
+    <div class="modal-body" id="modal-drafts-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-drafts')">Đóng</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL TRẢ HÀNG -->
 <div class="modal-overlay" id="modal-return">
   <div class="modal" style="max-width:600px;">
@@ -854,6 +868,9 @@ let customWarrantySites = {};
 let cart = [];
 let selectedCustomer = null;
 let editingOrderKey = null;
+let allDraftOrders = {};
+let editingDraftKey = null;
+let sellDraftMeta = { discount: '', paid: '', note: '' };
 let currentViewingOrderKey = null;
 let currentViewingImportKey = null;
 let returnSelectedOrderKey = null;
@@ -917,7 +934,8 @@ window.exportBackupJSON = () => {
       returns: allReturns,
       serials: allSerials,
       warrantyTickets: allWarrantyTickets,
-      warrantySites: customWarrantySites
+      warrantySites: customWarrantySites,
+      draftOrders: allDraftOrders
     };
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -939,7 +957,7 @@ window.exportBackupJSON = () => {
 // ── DATA LOAD ──
 async function loadAllData() {
   try {
-    const [pSnap, cSnap, sSnap, oSnap, iSnap, rSnap, snSnap, wtSnap, wsSnap] = await Promise.all([
+    const [pSnap, cSnap, sSnap, oSnap, iSnap, rSnap, snSnap, wtSnap, wsSnap, dSnap] = await Promise.all([
       get(ref(db, 'products')),
       get(ref(db, 'customers')),
       get(ref(db, 'suppliers')),
@@ -948,7 +966,8 @@ async function loadAllData() {
       get(ref(db, 'returns')),
       get(ref(db, 'serials')),
       get(ref(db, 'warrantyTickets')),
-      get(ref(db, 'warrantySites'))
+      get(ref(db, 'warrantySites')),
+      get(ref(db, 'draftOrders'))
     ]);
     allProducts = pSnap.val() || {};
     // Tồn kho luôn cập nhật theo Cloud (khi bán/nhập trên máy khác)
@@ -961,6 +980,11 @@ async function loadAllData() {
     allSerials = snSnap.val() || {};
     allWarrantyTickets = wtSnap.val() || {};
     customWarrantySites = wsSnap.val() || {};
+    allDraftOrders = dSnap.val() || {};
+    onValue(ref(db, 'draftOrders'), snap => {
+      allDraftOrders = snap.val() || {};
+      updateDraftBadge();
+    });
     await loadGroups();
     navigate('dashboard');
   } catch (e) {
@@ -1841,7 +1865,7 @@ window.deleteProduct = async (key, name) => {
 
 // ── SELL ──
 function renderSell(content) {
-  cart = []; selectedCustomer = null; editingOrderKey = null;
+  editingOrderKey = null;
   content.style.padding = '16px 20px';
   content.innerHTML = `
   <div class="sale-layout">
@@ -1861,7 +1885,12 @@ function renderSell(content) {
       </div>
     </div>
     <div class="sale-right">
-      <div class="cart-header">🛒 Đơn hàng</div>
+      <div class="cart-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span id="cart-header-title">🛒 Đơn hàng</span>
+        <button class="btn btn-outline btn-sm" onclick="openDraftOrdersModal()" style="padding:4px 10px;font-size:12px">
+          📝 Đơn tạm <span id="draft-count-badge" class="badge badge-orange" style="margin-left:4px;padding:1px 6px;font-size:11px">0</span>
+        </button>
+      </div>
       <div class="customer-select" style="position:relative">
         <div style="display:flex;gap:6px;align-items:center">
           <div style="position:relative;flex:1">
@@ -1906,10 +1935,28 @@ function renderSell(content) {
         <button class="btn btn-success" style="width:100%;margin-top:10px;padding:12px;font-size:15px" onclick="createOrder()">
           ✅ Tạo đơn hàng
         </button>
-        <button class="btn btn-outline" style="width:100%;margin-top:6px" onclick="clearCart()">🗑 Xóa đơn</button>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button class="btn btn-primary" style="flex:1;padding:9px;font-size:13px" onclick="saveDraftOrder()">💾 Lưu đơn tạm</button>
+          <button class="btn btn-outline" style="padding:9px 12px;font-size:13px" onclick="clearCart()">🗑 Xóa</button>
+        </div>
       </div>
     </div>
   </div>`;
+  // Khôi phục dữ liệu giỏ hàng hiện tại khi quay lại tab Bán hàng
+  if (selectedCustomer) {
+    const sel = document.getElementById('cart-customer-selected');
+    const lbl = document.getElementById('cart-customer-label');
+    if (lbl) lbl.innerHTML = `👤 ${selectedCustomer.name}${selectedCustomer.phone?' · '+selectedCustomer.phone:''}${selectedCustomer.debt>0?' · <span style="color:var(--red)">Nợ: '+fmt(selectedCustomer.debt)+'</span>':''}`;
+    if (sel) sel.style.display = 'flex';
+  }
+  const discEl = document.getElementById('cart-discount');
+  const paidEl = document.getElementById('cart-paid');
+  const noteEl = document.getElementById('cart-note');
+  if (discEl) { discEl.value = sellDraftMeta.discount || ''; discEl.addEventListener('input', () => sellDraftMeta.discount = discEl.value); }
+  if (paidEl) { paidEl.value = sellDraftMeta.paid || ''; paidEl.addEventListener('input', () => sellDraftMeta.paid = paidEl.value); }
+  if (noteEl) { noteEl.value = sellDraftMeta.note || ''; noteEl.addEventListener('input', () => sellDraftMeta.note = noteEl.value); }
+  renderCart();
+  updateDraftBadge();
 }
 
 window.handleSellScan = (e) => {
@@ -2123,7 +2170,156 @@ window.changeQty = (i,d) => { cart[i].qty = Math.max(1, (cart[i].qty||1)+d); ren
 window.setQty = (i,v) => { cart[i].qty = Math.max(1, parseInt(v)||1); renderCart(); };
 window.setPrice = (i,v) => { cart[i].price = parseInt(v)||0; renderCart(); };
 window.removeFromCart = (i) => { cart.splice(i,1); renderCart(); };
-window.clearCart = () => { cart=[]; selectedCustomer=null; clearCustomerSelect(); renderCart(); };
+window.clearCart = () => {
+  cart = [];
+  selectedCustomer = null;
+  editingDraftKey = null;
+  sellDraftMeta = { discount: '', paid: '', note: '' };
+  const discEl = document.getElementById('cart-discount');
+  const paidEl = document.getElementById('cart-paid');
+  const noteEl = document.getElementById('cart-note');
+  if (discEl) discEl.value = '';
+  if (paidEl) paidEl.value = '';
+  if (noteEl) noteEl.value = '';
+  clearCustomerSelect();
+  renderCart();
+  updateDraftBadge();
+};
+
+function updateDraftBadge() {
+  const cnt = Object.keys(allDraftOrders || {}).length;
+  const badge = document.getElementById('draft-count-badge');
+  if (badge) badge.textContent = cnt;
+  const titleEl = document.getElementById('cart-header-title');
+  if (titleEl) {
+    if (editingDraftKey && allDraftOrders[editingDraftKey]) {
+      titleEl.innerHTML = `🛒 Đơn hàng <span class="badge badge-orange" style="font-size:10px;margin-left:4px">${allDraftOrders[editingDraftKey].code || 'Đang sửa tạm'}</span>`;
+    } else {
+      titleEl.textContent = '🛒 Đơn hàng';
+    }
+  }
+}
+
+window.saveDraftOrder = async () => {
+  if (!cart.length) { toast('Chưa có sản phẩm nào để lưu tạm', 'error'); return; }
+  const discount = parseInt(document.getElementById('cart-discount')?.value) || 0;
+  const paid = parseInt(document.getElementById('cart-paid')?.value) || 0;
+  const note = (document.getElementById('cart-note')?.value || '').trim();
+  const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const total = Math.max(0, sub - discount);
+  const now = Date.now();
+  const existing = editingDraftKey ? allDraftOrders[editingDraftKey] : null;
+  const code = existing?.code || ('TAM' + new Date().toLocaleDateString('vi-VN', {day:'2-digit',month:'2-digit',year:'2-digit'}).replace(/\//g,'') + '-' + now.toString().slice(-4));
+
+  const draft = {
+    code,
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+    total,
+    discount,
+    paid,
+    note,
+    customerKey: selectedCustomer?._key || '',
+    customerName: selectedCustomer?.name || 'Khách lẻ',
+    customerPhone: selectedCustomer?.phone || '',
+    items: cart.map(i => ({ key: i.key, name: i.name, qty: i.qty, price: i.price, subtotal: i.price * i.qty, serials: i.serials || [] }))
+  };
+
+  try {
+    let key = editingDraftKey;
+    if (key) {
+      await set(ref(db, 'draftOrders/' + key), draft);
+    } else {
+      const dRef = push(ref(db, 'draftOrders'));
+      key = dRef.key;
+      await set(dRef, draft);
+    }
+    allDraftOrders[key] = draft;
+    toast((existing ? 'Đã cập nhật đơn tạm ' : 'Đã lưu đơn tạm ') + code + ' (chưa trừ tồn kho)', 'success');
+    clearCart();
+  } catch (e) {
+    toast('Lỗi lưu đơn tạm: ' + e.message, 'error');
+  }
+};
+
+window.openDraftOrdersModal = () => {
+  const body = document.getElementById('modal-drafts-body');
+  if (!body) return;
+  const list = Object.entries(allDraftOrders || {}).sort((a, b) => (b[1].updatedAt || b[1].createdAt || 0) - (a[1].updatedAt || a[1].createdAt || 0));
+  if (!list.length) {
+    body.innerHTML = '<div class="empty-state" style="padding:36px"><div class="icon">📝</div>Chưa có đơn tạm nào đang lưu</div>';
+  } else {
+    body.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
+      ${list.map(([k, d]) => {
+        const qtyTotal = (d.items || []).reduce((s, i) => s + (i.qty || 0), 0);
+        const snCount = (d.items || []).reduce((s, i) => s + ((i.serials || []).length), 0);
+        return `
+        <div style="border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;background:${editingDraftKey === k ? 'var(--blue-light)' : '#fff'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <span class="mono" style="font-weight:700;color:var(--orange)">${d.code || 'ĐƠN TẠM'}</span>
+              <span style="font-size:12px;color:var(--text-3);margin-left:6px">${fmtDate(d.updatedAt || d.createdAt)}</span>
+            </div>
+            <div style="font-weight:700;color:var(--blue);font-size:14px">${fmt(d.total)}</div>
+          </div>
+          <div style="font-size:12px;color:var(--text-2);margin-top:4px">
+            👤 <b>${d.customerName || 'Khách lẻ'}</b>${d.customerPhone ? ' · ' + d.customerPhone : ''} · ${qtyTotal} SP${snCount ? ` · <span class="badge badge-blue" style="font-size:10px">Đã quét ${snCount} SN</span>` : ' · <span class="badge badge-orange" style="font-size:10px">Chưa quét SN</span>'}
+          </div>
+          ${d.note ? `<div style="font-size:12px;color:var(--text-3);margin-top:4px">📝 ${d.note}</div>` : ''}
+          <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+            <button class="btn btn-primary btn-sm" onclick="loadDraftToCart('${k}')">✏️ Mở lại để sửa / bắn SN</button>
+            <button class="btn btn-sm" style="background:var(--red-light);color:var(--red)" onclick="deleteDraftOrder('${k}')">🗑 Xóa</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+  document.getElementById('modal-drafts').classList.add('open');
+};
+
+window.loadDraftToCart = (key) => {
+  const d = allDraftOrders[key];
+  if (!d) return;
+  editingDraftKey = key;
+  cart = (d.items || []).map(i => ({
+    key: i.key,
+    name: i.name,
+    price: i.price,
+    qty: i.qty,
+    stock: allProducts[i.key]?.stock || 0,
+    serials: [...(i.serials || [])]
+  }));
+  if (d.customerKey && allCustomers[d.customerKey]) {
+    selectedCustomer = { ...allCustomers[d.customerKey], _key: d.customerKey };
+  } else if (d.customerName && d.customerName !== 'Khách lẻ') {
+    selectedCustomer = { _key: d.customerKey || '', name: d.customerName, phone: d.customerPhone || '' };
+  } else {
+    selectedCustomer = null;
+  }
+  sellDraftMeta = {
+    discount: d.discount ? String(d.discount) : '',
+    paid: d.paid ? String(d.paid) : '',
+    note: d.note || ''
+  };
+  closeModal('modal-drafts');
+  renderSell(document.getElementById('main-content'));
+  toast('Đã mở lại đơn tạm ' + (d.code || '') + ' để tiếp tục sửa / bắn SN', 'success');
+};
+
+window.deleteDraftOrder = async (key) => {
+  const d = allDraftOrders[key];
+  if (!confirm(`Xóa đơn tạm "${d?.code || ''}"?`)) return;
+  try {
+    await remove(ref(db, 'draftOrders/' + key));
+    delete allDraftOrders[key];
+    if (editingDraftKey === key) editingDraftKey = null;
+    updateDraftBadge();
+    openDraftOrdersModal();
+    toast('Đã xóa đơn tạm', 'success');
+  } catch (e) {
+    toast('Lỗi xóa đơn tạm: ' + e.message, 'error');
+  }
+};
 
 window.updateCartTotals = () => {
   const sub = cart.reduce((s,i)=>s+i.price*i.qty,0);
@@ -2193,12 +2389,17 @@ window.createOrder = async () => {
   updates['orders/'+orderRef.key] = order;
   allOrders[orderRef.key] = order;
 
+  if (editingDraftKey) {
+    updates['draftOrders/' + editingDraftKey] = null;
+    delete allDraftOrders[editingDraftKey];
+    editingDraftKey = null;
+  }
   await update(ref(db), updates);
   toast('Tạo đơn hàng thành công! ' + code, 'success');
   showOrderDetail(order);
-  cart=[]; selectedCustomer=null;
+  cart = []; selectedCustomer = null; sellDraftMeta = { discount: '', paid: '', note: '' };
   renderSell(document.getElementById('main-content'));
-  setTimeout(()=>clearCustomerSelect(), 50);
+  setTimeout(() => clearCustomerSelect(), 50);
 };
 
 // ── ORDERS ──
